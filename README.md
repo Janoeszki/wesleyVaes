@@ -644,9 +644,11 @@ Check if API is secure
 ## Handmatige code-wijziging (aanpassing of verbetering)
 minstens twee plaatsen waar je de code van de AI zelf hebt aangepast of verbeterd, met de reden waarom:
 
-* Wijziging van creatie-methode badge_number: 
+* Wijziging van creatie-methode badge_number in 
 badge_number wordt niet meer handmatig als vrije VARCHAR-tekst ingevuld, maar automatisch op de server gegenereerd als een unieke UUID v4 via crypto.randomUUID(). De waarde wordt opgeslagen als CHAR(36) NOT NULL UNIQUE en geblokkeerd voor wijzigingen bij een PUT-request. De UNIQUE-constraint in MySQL garandeert samen met een automatische retry bij een uitzonderlijke botsing dat twee badges nooit hetzelfde nummer krijgen. Daarnaast zijn willekeurige UUID's uit node:crypto niet te voorspellen, terwijl handmatige nummers zoals BADGE-1001 en BADGE-1002 makkelijk te raden of af te lopen zijn via /access-check. Omdat elk nummer nu exact hetzelfde formaat van 36 tekens volgt, verdwijnen typfouten, spaties en verschillende notaties vanzelf. De server negeert bovendien elk badge_number uit de request body bij het aanmaken en staat geen aanpassingen achteraf toe, zodat een uitgegeven badgesleutel niet vervalst of overschreven kan worden. Doordat die sleutel vast blijft staan, verwijzen toegangscontroles, blokkeringen en incidentmeldingen altijd naar precies dezelfde badge.
 
 
 
-* Alias toevoegen bij inloggen profiel
+* Agent analyse van verschillende security websites om tot eigen huisstijl te komen
+De agent maakte een vrij generic webpage voor de applicatie. Door deze gericht te sturen naar verschillende websites kon deze trends en stijlen vergelijken. Het uiteindelijke resultaat is een moderne applicatie met een haronieus kleurenpatroon.
+Deze wijzigingen zijn zichtbaar in ./toegangsbadgemanagement_datacenter/src/appstyles.css
