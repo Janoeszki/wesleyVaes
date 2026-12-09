@@ -4,6 +4,13 @@
 ## Opstart Angular-app
 
 # Logingegevens Superadmin & Client
+* Superadmin
+    * superadmin@badgemanagement.be
+    * SuperAdmin123!
+
+* Client (CloudCore NV)
+    * clienta@cloudcore.be
+    * ClientA123!
 
 # Tabel Endpoints
 een tabel met je endpoints: methode, URL, wat er in de body zit en welke statuscodes je terugstuurt

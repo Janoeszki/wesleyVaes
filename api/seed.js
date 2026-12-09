@@ -28,9 +28,16 @@ async function upsertUser(connection, { email, password, role, companyId = null 
 async function seed() {
   const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const clientEmail = process.env.SEED_CLIENT_EMAIL?.trim();
+  const clientPassword = process.env.SEED_CLIENT_PASSWORD;
+  const clientCompanyId = Number(process.env.SEED_CLIENT_COMPANY_ID);
 
   if (!adminEmail || !adminPassword) {
     throw new Error('SEED_ADMIN_EMAIL en SEED_ADMIN_PASSWORD moeten in .env staan');
+  }
+
+  if (!clientEmail || !clientPassword || !Number.isInteger(clientCompanyId) || clientCompanyId <= 0) {
+    throw new Error('SEED_CLIENT_EMAIL, SEED_CLIENT_PASSWORD en SEED_CLIENT_COMPANY_ID moeten geldig in .env staan');
   }
 
   const connection = await pool.getConnection();
@@ -56,10 +63,10 @@ async function seed() {
     });
 
     const clientAId = await upsertUser(connection, {
-      email: 'clienta@cloudcore.be',
-      password: 'ClientA123!',
+      email: clientEmail,
+      password: clientPassword,
       role: 'client',
-      companyId: 1,
+      companyId: clientCompanyId,
     });
 
     await upsertUser(connection, {
