@@ -39,6 +39,7 @@ Welke HTTP-methodes zijn safe en welke zijn idempotent? Leg idempotent uit met e
 
 Leg daarna het verschil uit tussen 401 en 403, en tussen 200, 201 en 204. Geef bij elke code een situatie uit het badgeapp applicatie.
 
+## Antwoord2:
 ### Safe en idempotente HTTP-methodes
 
 - **Safe** (verandert geen toestand op de server, puur lezend): `GET`, `HEAD`, `OPTIONS`, `TRACE`.
@@ -62,20 +63,20 @@ Dat de tweede response een `404` is in plaats van `204` breekt de idempotentie n
 ### Verschil tussen 401 en 403
 
 - **401 Unauthorized (niet geauthenticeerd)**: de server weet niet wie de gebruiker is, of de aanmeldgegevens zijn ongeldig/verlopen.
-  - **In de badgeapp**: een request naar `GET /badgeowners` zonder `Authorization: Bearer <token>` header en zonder geldige `token`-cookie, of met een verlopen JWT, wordt tegengehouden door de `auth`-middleware in [auth.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/middleware/auth.js#L64-L77) met `401` (`Authenticatie vereist`). Ook `POST /login` bij een fout wachtwoord of onbekend e-mailadres in [auth.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/auth.js#L53-L63) geeft `401`.
+  - **In de badgeapp**: een request naar `GET /badgeowners` zonder `Authorization: Bearer <token>` header en zonder geldige `token`-cookie, of met een verlopen JWT, wordt tegengehouden door de `auth`-middleware in [auth.js](./api/middleware/auth.js#L64-L77) met `401` (`Authenticatie vereist`). Ook `POST /login` bij een fout wachtwoord of onbekend e-mailadres in [auth.js](./api/routes/auth.js#L53-L63) geeft `401`.
 - **403 Forbidden (niet geautoriseerd)**: de gebruiker is wel geldig ingelogd, maar heeft niet de juiste rol of rechten voor de gevraagde actie.
-  - **In de badgeapp**: een ingelogde `security`-medewerker roept `POST /badgeowners` aan, of een `client` probeert `DELETE /badgeowners/5` of `POST /companies` uit te voeren. De `requireRole`-middleware in [auth.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/middleware/auth.js#L79-L86) kent de gebruiker, maar weigert de actie met `403` (`Geen toegang voor deze rol`).
+  - **In de badgeapp**: een ingelogde `security`-medewerker roept `POST /badgeowners` aan, of een `client` probeert `DELETE /badgeowners/5` of `POST /companies` uit te voeren. De `requireRole`-middleware in [auth.js](./api/middleware/auth.js#L79-L86) kent de gebruiker, maar weigert de actie met `403` (`Geen toegang voor deze rol`).
 
 ---
 
 ### Verschil tussen 200, 201 en 204
 
 - **200 OK**: het request is geslaagd en de server stuurt gegevens terug in de response body (bij ophalen, controleren of bijwerken).
-  - **In de badgeapp**: `GET /badgeowners` en `GET /badgeowners/:id` sturen `200` met de badgeownergegevens, `GET /access-check` stuurt `200` met `{ allowed, reason }`, en `PUT /badgeowners/:id` of `PATCH /badgeowners/:id/status` in [badgeowners.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/badgeowners.js#L274-L494) stuurt `200` met het bijgewerkte record.
+  - **In de badgeapp**: `GET /badgeowners` en `GET /badgeowners/:id` sturen `200` met de badgeownergegevens, `GET /access-check` stuurt `200` met `{ allowed, reason }`, en `PUT /badgeowners/:id` of `PATCH /badgeowners/:id/status` in [badgeowners.js](./api/routes/badgeowners.js#L274-L494) stuurt `200` met het bijgewerkte record.
 - **201 Created**: het request is geslaagd en heeft een **nieuwe resource** aangemaakt; de response bevat het nieuw aangemaakte object (inclusief het nieuwe `id`).
-  - **In de badgeapp**: `POST /badgeowners` in [badgeowners.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/badgeowners.js#L142-L272) maakt een nieuwe gebruiker en badgeowner aan en antwoordt met `201` plus het nieuwe badgeowner-object. Hetzelfde geldt voor `POST /incidents` ([incidents.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/incidents.js#L43-L69)) en `POST /companies` ([companies.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/companies.js#L65-L87)).
+  - **In de badgeapp**: `POST /badgeowners` in [badgeowners.js](./api/routes/badgeowners.js#L142-L272) maakt een nieuwe gebruiker en badgeowner aan en antwoordt met `201` plus het nieuwe badgeowner-object. Hetzelfde geldt voor `POST /incidents` ([incidents.js](./api/routes/incidents.js#L43-L69)) en `POST /companies` ([companies.js](./api/routes/companies.js#L65-L87)).
 - **204 No Content**: het request is geslaagd, maar de server stuurt bewust een **lege response body** terug omdat er geen data teruggegeven hoeft te worden.
-  - **In de badgeapp**: `DELETE /badgeowners/:id` ([badgeowners.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/badgeowners.js#L496-L539)) stuurt `204` nadat de badgeowner verwijderd is. Ook `POST /logout` en `PATCH /me/password` in [auth.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/auth.js#L80-L83) (en [L185-L215](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/auth.js#L185-L215)) antwoorden met `204` zonder body.
+  - **In de badgeapp**: `DELETE /badgeowners/:id` ([badgeowners.js](./api/routes/badgeowners.js#L496-L539)) stuurt `204` nadat de badgeowner verwijderd is. Ook `POST /logout` en `PATCH /me/password` in [auth.js](./api/routes/auth.js#L80-L83) (en [L185-L215](./api/routes/auth.js#L185-L215)) antwoorden met `204` zonder body.
 
 
 
