@@ -1,6 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './services/auth';
+import { BadgeownerStore } from './services/badgeowner-store';
+import { LocationStore } from './services/location-store';
 
 @Component({
   selector: 'app-root',
@@ -171,10 +173,14 @@ import { Auth } from './services/auth';
 export class App {
   readonly auth = inject(Auth);
   private readonly router = inject(Router);
+  private readonly badgeownerStore = inject(BadgeownerStore);
+  private readonly locationStore = inject(LocationStore);
 
   async logout(): Promise<void> {
     await this.auth.logout();
-    // TODO: clear() op alle stores toevoegen in Fase 4 en 5 zodat geen vorige gebruikersdata achterblijft
+    this.badgeownerStore.clear();
+    this.locationStore.clear();
+    // TODO: ClientStore en IncidentStore hier ook wissen in Fase 5 en 6
     await this.router.navigate(['/login']);
   }
 }
