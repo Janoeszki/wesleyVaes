@@ -11,34 +11,10 @@ Eigen mening: zou je voor dit project ook GraphQL overwegen? Waarom wel of niet?
 ## Antwoord1:
 De term Represential State Transfer (REST) werd bedacht door Fielding, Roy Thomas in zijn Thesis 'Architectural styles and the design of network-based software architectures'. De thesis werd in 2000 gepubliceerd.
 
-* Layered System: Allows intermediaries (like load balancers, caches, or API gateways) between the client and server without the client needing to know.
-
-* Stateless: Every request must contain all information needed to process it; the server doesn't store client session state between requests.
-
-* Client-Server: Separates the user interface/client from data storage/server so each can evolve independently.
-
-Ran list API project files · Exited with code 1
-Ran list API project files
-Analyzed server.js:L1-39
-Analyzed auth.js:L1-93
-Analyzed errorHandler.js:L1-24
-Analyzed auth.js:L1-217
-Analyzed package.json:L1-21
-Analyzed companies.js:L1-135
-Analyzed locations.js:L1-336
-Analyzed clients.js:L1-158
-Analyzed badgeowners.js:L1-694
-Analyzed incidents.js:L1-94
-Analyzed db.js:L1-13
-Analyzed .env.example:L1-17
-Analyzed docs.html:L1-417
-
-Here are three REST constraints implemented in the `api` codebase and where each one happens:
-
 ### 1. Stateless
 Every request carries its own authentication and filter parameters, and the server keeps no client session state in memory or in the database between requests.
-- **JWT creation instead of server sessions:** [auth.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/middleware/auth.js#L4-L10) signs a self-contained JWT (`{ id, role }`, expiring in `1h`) via `createToken(user)`.
-- **Per-request token extraction and verification:** [auth.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/middleware/auth.js#L12-L77) reads the token from the `Authorization: Bearer <token>` header (or `token` cookie) on every protected request in `getToken(req)` and `auth(req, res, next)`, verifies it with `jwt.verify`, and populates `req.user` only for that single request.
+- **JWT creation instead of server sessions:** [auth.js](./wesleyVaes/api/middleware/auth.js#L4-L10) signs a self-contained JWT (`{ id, role }`, expiring in `1h`) via `createToken(user)`.
+- **Per-request token extraction and verification:** [auth.js](./wesleyVaes/api/middleware/auth.js#L12-L77) reads the token from the `Authorization: Bearer <token>` header (or `token` cookie) on every protected request in `getToken(req)` and `auth(req, res, next)`, verifies it with `jwt.verify`, and populates `req.user` only for that single request.
 - **Stateless login/logout:** [routes/auth.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/auth.js#L53-L83) returns `{ token }` on `POST /login` without storing a session record, and `POST /logout` only clears the cookie on the client (`res.clearCookie`) with no server-side session teardown.
 - **Per-request filtering state:** Query parameters such as `companyId`, `status`, `type`, and `search` are passed and evaluated fresh on each call, for example in [badgeowners.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/badgeowners.js#L66-L121) and [locations.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/locations.js#L205-L242).
 
@@ -56,6 +32,17 @@ Resources are exposed through consistent, noun-based URIs, manipulated with stan
 
 Eigen mening (GraphQL):
 
+
+No. For this project, REST is the better fit.
+
+Why REST works better here:
+- **Your queries are already clean SQL joins:** Endpoints like `serverRoomSelectSql` in [locations.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/locations.js#L194-L203), `BADGEOWNER_SELECT` in [badgeowners.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/badgeowners.js#L22-L30), and `INCIDENT_SELECT` in [incidents.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/incidents.js#L10-L17) fetch everything needed in a single MySQL query. GraphQL resolvers for nested types (`serverRoom -> hall -> datacenter -> company`) introduce the N+1 query problem, forcing you to add DataLoader just to match the efficiency you already have.
+- **Role checks and company isolation stay explicit:** Every route declares its exact roles and tenant scope up front via `auth`, `requireRole(...)`, and `companyScope(req)` in [auth.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/middleware/auth.js#L64-L93). With a single `/graphql` endpoint, you must enforce those checks on every root query, mutation, and nested field resolver, which makes accidental data leaks across companies much easier to introduce.
+- **The domain is standard CRUD with one frontend:** You have a small, stable schema, one Angular client (`CORS_ORIGIN=http://localhost:4200`), and a few specific actions like `/access-check` and `/login-cookie`. GraphQL pays off when multiple clients (web, mobile, external partners) need very different shapes from a deep graph or when stitching multiple backend services together.
+- **Less overhead and clearer HTTP semantics:** You get native status codes (`201`, `204`, `401`, `403`, `404`, `409`), straightforward `httpOnly` cookie handling, and interactive Swagger docs from [openapi.yaml](file:///C:/Users/wesle/Downloads/wesleyVaes/api/public/openapi.yaml) without maintaining GraphQL schemas, resolvers, DataLoaders, and query-depth limits.
+
+The only place GraphQL would have helped:
+- Fetching a badgeowner together with their room access list (currently `GET /badgeowners/:id` plus `GET /badgeowners/:id/access`) or loading multiple dashboard widgets in a single HTTP request. If that ever becomes a bottleneck in REST, adding an optional `?include=access` parameter or one combined endpoint solves it with a fraction of the complexity.
 
 Bronnen:
 - https://readme.com/resources/the-history-of-rest-apis
