@@ -14,6 +14,7 @@ const clientSelectSql = `
   WHERE u.role = 'client'
 `;
 
+// Converts boolean or 0/1 to MySQL TINYINT(1), returning null on invalid values.
 function parseIsActive(value) {
   if (value === true || value === 1) {
     return 1;
@@ -65,7 +66,7 @@ router.post('/', auth, requireRole('superadmin', 'noc_admin'), async (req, res) 
   const normalizedEmail = email.trim().toLowerCase();
   const passwordHash = await bcrypt.hash(password, 10);
 
-  // Rol wordt server-side geforceerd zodat niemand een hogere rol kan injecteren
+  // Role is forced server-side so callers cannot escalate privileges
   const [result] = await pool.query(
     "INSERT INTO users (email, password_hash, role, company_id) VALUES (?, ?, 'client', ?)",
     [normalizedEmail, passwordHash, parsedCompanyId]
@@ -137,13 +138,13 @@ router.put('/:id', auth, requireRole('superadmin', 'noc_admin'), async (req, res
   return res.json(rows[0]);
 });
 
+// Soft delete: sets is_active = 0 so badgeowners.created_by references remain valid
 router.delete('/:id', auth, requireRole('superadmin', 'noc_admin'), async (req, res) => {
   const id = parsePositiveInt(req.params.id);
   if (!id) {
     return res.status(400).json({ error: 'Ongeldig client-id' });
   }
 
-  // Soft delete houdt de verwijzing in badgeowners.created_by geldig
   const [result] = await pool.query(
     "UPDATE users SET is_active = 0 WHERE id = ? AND role = 'client'",
     [id]
