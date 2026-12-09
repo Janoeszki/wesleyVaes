@@ -23,7 +23,7 @@ welke AI-tools je gebruikte, je drie belangrijkste prompts en minstens twee plaa
 - VS Code built in Cline Agent
 - Dia webbrowser, chatfunctie
 ## Drie belangrijkste prompts
-* Prompt 1: Setup API
+* Prompt 1: API setup
 ```
 [swarm](slashCommand;swarm) 
     Je bent een ervaren Senior Backend Architect en Security Engineer.
@@ -239,7 +239,11 @@ welke AI-tools je gebruikte, je drie belangrijkste prompts en minstens twee plaa
     5. Nergens string-interpolatie in SQL-queries voorkomt.
     6. Je een korte samenvatting geeft van de gemaakte bestanden, de definitieve autorisatiematrix en de openstaande handmatige stappen (zoals `database.sql` uitvoeren en `npm run seed` draaien).
     Start de server niet blijvend op de achtergrond in een blokkerend proces; ik draai zelf `npm run dev`.
-    ```
+```
 
+* Prompt 2: Angular 22 applicatie setup
+```
+
+```
 ## Handmatige code-wijziging (aanpassing of verbetering)
 minstens twee plaatsen waar je de code van de AI zelf hebt aangepast of verbeterd, met de reden waarom
