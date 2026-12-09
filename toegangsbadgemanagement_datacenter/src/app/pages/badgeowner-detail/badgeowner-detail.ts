@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { FormField, form, maxLength, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { AccessEditor } from '../../components/access-editor/access-editor';
 import { BadgeownerForm } from '../../components/badgeowner-form/badgeowner-form';
@@ -8,10 +9,11 @@ import { BadgeStatus } from '../../models/badgeowner';
 import { ApiError } from '../../services/api';
 import { Auth } from '../../services/auth';
 import { BadgeownerStore } from '../../services/badgeowner-store';
+import { IncidentStore } from '../../services/incident-store';
 
 @Component({
   selector: 'app-badgeowner-detail',
-  imports: [DatePipe, RouterLink, StatusLabel, BadgeownerForm, AccessEditor],
+  imports: [DatePipe, FormField, RouterLink, StatusLabel, BadgeownerForm, AccessEditor],
   template: `
     <section>
       <p class="back-link"><a routerLink="/badgeowners">Terug naar badgeowners</a></p>
@@ -121,6 +123,40 @@ import { BadgeownerStore } from '../../services/badgeowner-store';
         </div>
 
         <app-access-editor [badgeowner]="badge" [readonly]="!auth.canEditAccess()" />
+
+        @if (auth.canReportIncidents()) {
+          <section class="card incident-card">
+            <h2>Incident melden</h2>
+            <form novalidate (submit)="reportIncident($event, badge.id)">
+              <label>
+                Reden
+                <textarea rows="3" [formField]="incidentForm.reason"></textarea>
+              </label>
+              @if (incidentForm.reason().touched() && incidentForm.reason().invalid()) {
+                @for (err of incidentForm.reason().errors(); track $index) {
+                  <p class="error">{{ err.message }}</p>
+                }
+              }
+
+              @if (incidentSuccess()) {
+                <p class="banner-success">
+                  {{ incidentSuccess() }}
+                  <a routerLink="/incidents">Bekijk incidenten</a>
+                </p>
+              }
+
+              <div class="actions">
+                <button
+                  type="submit"
+                  class="btn-primary"
+                  [disabled]="incidentForm().invalid() || busy()"
+                >
+                  Incident melden
+                </button>
+              </div>
+            </form>
+          </section>
+        }
       }
     </section>
   `,
@@ -192,14 +228,26 @@ import { BadgeownerStore } from '../../services/badgeowner-store';
       padding-top: 1.25rem;
       border-top: 1px solid var(--color-border);
     }
+
+    .incident-card {
+      margin-top: 1.25rem;
+    }
   `,
 })
 export class BadgeownerDetail implements OnInit {
   readonly auth = inject(Auth);
   readonly store = inject(BadgeownerStore);
+  private readonly incidentStore = inject(IncidentStore);
   private readonly router = inject(Router);
 
   id = input.required<string>();
+
+  private readonly incidentModel = signal({ reason: '' });
+
+  incidentForm = form(this.incidentModel, (f) => {
+    required(f.reason, { message: 'Reden is verplicht' });
+    maxLength(f.reason, 500, { message: 'Reden mag maximaal 500 tekens bevatten' });
+  });
 
   loading = signal(false);
   busy = signal(false);
@@ -208,6 +256,7 @@ export class BadgeownerDetail implements OnInit {
   errorMessage = signal('');
   sessionExpired = signal(false);
   successMessage = signal('');
+  incidentSuccess = signal('');
 
   async ngOnInit(): Promise<void> {
     this.errorMessage.set('');
@@ -297,6 +346,29 @@ export class BadgeownerDetail implements OnInit {
     try {
       await this.store.remove(badge.id);
       await this.router.navigate(['/badgeowners']);
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async reportIncident(event: Event, badgeownerId: number): Promise<void> {
+    event.preventDefault();
+    this.errorMessage.set('');
+    this.sessionExpired.set(false);
+    this.incidentSuccess.set('');
+
+    if (this.incidentForm().invalid()) {
+      this.incidentForm().markAsTouched();
+      return;
+    }
+
+    this.busy.set(true);
+    try {
+      await this.incidentStore.report(badgeownerId, this.incidentModel().reason.trim());
+      this.incidentForm().reset({ reason: '' });
+      this.incidentSuccess.set('Incident gemeld.');
     } catch (error) {
       this.handleError(error);
     } finally {
