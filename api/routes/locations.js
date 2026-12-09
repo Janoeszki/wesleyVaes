@@ -17,10 +17,10 @@ router.get('/datacenters', auth, requireRole('superadmin', 'noc_admin', 'securit
 router.post('/datacenters', auth, requireRole('superadmin'), async (req, res) => {
   const { name, address } = req.body ?? {};
 
-  if (!isNonEmptyString(name, 255)) {   // overeenkomstig VARCHAR(255) in datacenters
+  if (!isNonEmptyString(name, 255)) {   // matches VARCHAR(255) in datacenters
     return res.status(400).json({ error: 'Naam is verplicht en maximaal 255 tekens' });
   }
-  if (!isNonEmptyString(address, 255)) {   // overeenkomstig VARCHAR(255) in datacenters
+  if (!isNonEmptyString(address, 255)) {   // matches VARCHAR(255) in datacenters
     return res.status(400).json({ error: 'Adres is verplicht en maximaal 255 tekens' });
   }
 
@@ -80,7 +80,7 @@ router.delete('/datacenters/:id', auth, requireRole('superadmin'), async (req, r
   return res.status(204).send();
 });
 
-// ---------- Zalen ----------
+// ---------- Halls ----------
 
 const hallSelectSql = `
   SELECT h.id, h.datacenter_id, h.name, d.name AS datacenter_name
@@ -115,11 +115,11 @@ router.post('/halls', auth, requireRole('superadmin'), async (req, res) => {
   if (!parsedDatacenterId) {
     return res.status(400).json({ error: 'Ongeldig datacenterId' });
   }
-  if (!isNonEmptyString(name, 100)) {   // overeenkomstig VARCHAR(100) in halls
+  if (!isNonEmptyString(name, 100)) {   // matches VARCHAR(100) in halls
     return res.status(400).json({ error: 'Naam is verplicht en maximaal 100 tekens' });
   }
 
-  // Expliciete check geeft een duidelijke 400 in plaats van een vage FK-fout
+  // Explicit check returns a clear 400 instead of a generic foreign-key error
   const [datacenters] = await pool.query(
     'SELECT id FROM datacenters WHERE id = ?',
     [parsedDatacenterId]
@@ -189,7 +189,7 @@ router.delete('/halls/:id', auth, requireRole('superadmin'), async (req, res) =>
   return res.status(204).send();
 });
 
-// ---------- Serverruimtes ----------
+// ---------- Server rooms ----------
 
 const serverRoomSelectSql = `
   SELECT sr.id, sr.hall_id, sr.company_id, sr.name,
@@ -208,7 +208,7 @@ router.get('/server-rooms', auth, requireRole('superadmin', 'noc_admin', 'securi
   const params = [];
 
   if (scopeId !== null) {
-    // Negeer ?companyId= voor clients zodat zij enkel eigen serverruimtes kunnen zien
+    // Ignore ?companyId= for clients so they only see their own server rooms
     conditions.push('sr.company_id = ?');
     params.push(scopeId);
   } else if (req.query.companyId !== undefined && req.query.companyId !== '') {
@@ -252,7 +252,7 @@ router.post('/server-rooms', auth, requireRole('superadmin'), async (req, res) =
   if (!parsedCompanyId) {
     return res.status(400).json({ error: 'Ongeldig companyId' });
   }
-  if (!isNonEmptyString(name, 100)) {   // overeenkomstig VARCHAR(100) in server_rooms
+  if (!isNonEmptyString(name, 100)) {   // matches VARCHAR(100) in server_rooms
     return res.status(400).json({ error: 'Naam is verplicht en maximaal 100 tekens' });
   }
 
