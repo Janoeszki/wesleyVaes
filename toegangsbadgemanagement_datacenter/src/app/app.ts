@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { Auth } from './services/auth';
 import { BadgeownerStore } from './services/badgeowner-store';
 import { ClientStore } from './services/client-store';
+import { IncidentStore } from './services/incident-store';
 import { LocationStore } from './services/location-store';
 
 @Component({
@@ -176,14 +177,15 @@ export class App {
   private readonly router = inject(Router);
   private readonly badgeownerStore = inject(BadgeownerStore);
   private readonly clientStore = inject(ClientStore);
+  private readonly incidentStore = inject(IncidentStore);
   private readonly locationStore = inject(LocationStore);
 
   async logout(): Promise<void> {
     await this.auth.logout();
     this.badgeownerStore.clear();
     this.clientStore.clear();
+    this.incidentStore.clear();
     this.locationStore.clear();
-    // TODO: IncidentStore hier ook wissen in Fase 6
     await this.router.navigate(['/login']);
   }
 }
