@@ -1,0 +1,1970 @@
+openapi: 3.0.3
+info:
+  title: Datacenter Badgemanagement API
+  version: 1.0.0
+  description: |
+    REST API voor toegangsbadgebeheer in datacenters met rolgebaseerde autorisatie (RBAC) en multi-tenant company-isolatie.
+
+    Rollen en kernbevoegdheden:
+    - superadmin: Volledige toegang tot alle endpoints, inclusief beheer van companies, datacenters, zalen (halls) en serverruimtes.
+    - noc_admin: Beheert clients en badgeowners over alle companies heen, kan badge-statussen en incidenten afhandelen en toegangscontroles uitvoeren.
+    - security: Uitsluitend leesrechten op companies, locaties, badgeowners en toegangsrechten; mag toegangscontroles uitvoeren en incidentmeldingen aanmaken en bekijken.
+    - client: Mag uitsluitend voor de eigen company badgeowners aanmaken, bekijken en serverruimte-toegang toekennen; kan geen badgeowners wijzigen, blokkeren of verwijderen.
+    - badgeowner: Mag uitsluitend het eigen profiel bekijken en via PATCH /me eigen persoonsgegevens (first_name, last_name, phone, email) en wachtwoord aanpassen.
+  contact:
+    name: Datacenter Badgemanagement Team
+    email: superadmin@badgemanagement.be
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3000
+    description: Lokale ontwikkelserver
+
+tags:
+  - name: Access
+    description: Toegangsrechten tot serverruimtes en toegangscontrole
+  - name: Auth
+    description: Authenticatie via JWT of httpOnly-cookie en eigen profielbeheer
+  - name: Badgeowners
+    description: Beheer van badgehouders en badge-statussen
+  - name: Clients
+    description: Beheer van client-loginaccounts per company
+  - name: Companies
+    description: Beheer van klantbedrijven
+  - name: Datacenters
+    description: Beheer van datacenterlocaties
+  - name: Halls
+    description: Beheer van zalen binnen datacenters
+  - name: Incidents
+    description: Incidentmeldingen op badges
+  - name: ServerRooms
+    description: Beheer van serverruimtes per zaal en company
+
+security:
+  - bearerAuth: []
+  - cookieAuth: []
+
+paths:
+  /login:
+    post:
+      tags:
+        - Auth
+      summary: Inloggen en JWT-token ophalen
+      description: |
+        Publiek endpoint voor authenticatie met e-mailadres en wachtwoord.
+        Toegang: Publiek (geen authenticatie vereist).
+      operationId: loginWithToken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Succesvolle login met JWT-token (1 uur geldig)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /login-cookie:
+    post:
+      tags:
+        - Auth
+      summary: Inloggen en sessie via httpOnly-cookie instellen
+      description: |
+        Publiek endpoint voor cookie-gebaseerde authenticatie (httpOnly, SameSite=Strict).
+        Toegang: Publiek (geen authenticatie vereist).
+      operationId: loginWithCookie
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Succesvol ingelogd; token opgeslagen in httpOnly-cookie
+          headers:
+            Set-Cookie:
+              description: httpOnly JWT-cookie met naam token
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CookieLoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /logout:
+    post:
+      tags:
+        - Auth
+      summary: Uitloggen en sessiecookie wissen
+      description: |
+        Wist de token-cookie van de client.
+        Toegang: Publiek (geen authenticatie vereist).
+      operationId: logout
+      security: []
+      responses:
+        '204':
+          description: Cookie gewist en uitgelogd
+
+  /me:
+    get:
+      tags:
+        - Auth
+      summary: Eigen gebruikersprofiel ophalen
+      description: |
+        Retourneert de gegevens van de ingelogde gebruiker. Voor de rol badgeowner wordt ook het gekoppelde badgeowner-object met berekende is_valid teruggegeven.
+        Toegang: superadmin, noc_admin, security, client, badgeowner (alle geauthenticeerde rollen).
+      operationId: getMe
+      responses:
+        '200':
+          description: Profielgegevens van de ingelogde gebruiker
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags:
+        - Auth
+      summary: Eigen persoonsgegevens aanpassen als badgeowner
+      description: |
+        Laat een badgeowner uitsluitend first_name, last_name, phone en email aanpassen. Andere velden zoals status, badge_type of company_id worden geweigerd met 400.
+        Toegang: badgeowner (enkel zichzelf; superadmin, noc_admin, security en client krijgen 403).
+      operationId: updateMe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BadgeownerSelfUpdate'
+      responses:
+        '200':
+          description: Bijgewerkte badgeowner-gegevens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Badgeowner'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /me/password:
+    patch:
+      tags:
+        - Auth
+      summary: Eigen wachtwoord wijzigen
+      description: |
+        Wijzigt het wachtwoord van de ingelogde gebruiker na verificatie van currentPassword.
+        Toegang: superadmin, noc_admin, security, client, badgeowner (alle geauthenticeerde rollen).
+      operationId: updateMyPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordUpdate'
+      responses:
+        '204':
+          description: Wachtwoord succesvol gewijzigd
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /companies:
+    get:
+      tags:
+        - Companies
+      summary: Lijst van companies ophalen
+      description: |
+        Retourneert companies. Een client ontvangt uitsluitend de eigen company door multi-tenant isolatie.
+        Toegang: superadmin, noc_admin, security (alle companies), client (enkel eigen company). badgeowner krijgt 403.
+      operationId: listCompanies
+      responses:
+        '200':
+          description: Lijst van companies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Company'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Companies
+      summary: Nieuwe company aanmaken
+      description: |
+        Maakt een nieuwe klantcompany aan.
+        Toegang: superadmin. Alle andere rollen (noc_admin, security, client, badgeowner) krijgen 403.
+      operationId: createCompany
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyInput'
+      responses:
+        '201':
+          description: Company aangemaakt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /companies/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags:
+        - Companies
+      summary: Details van een company ophalen
+      description: |
+        Haalt een company op via id. Voor client geeft een id van een andere company 404 terug om het bestaan van andere tenants niet te lekken.
+        Toegang: superadmin, noc_admin, security (alle), client (enkel eigen company, anders 404). badgeowner krijgt 403.
+      operationId: getCompanyById
+      responses:
+        '200':
+          description: Gevonden company
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Companies
+      summary: Bestaande company bijwerken
+      description: |
+        Werkt naam en optioneel BTW-nummer van een company bij.
+        Toegang: superadmin. Alle andere rollen krijgen 403.
+      operationId: updateCompany
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyInput'
+      responses:
+        '200':
+          description: Company bijgewerkt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Companies
+      summary: Company verwijderen
+      description: |
+        Verwijdert een company indien er geen gekoppelde gebruikers, badgeowners of serverruimtes meer zijn.
+        Toegang: superadmin. Alle andere rollen krijgen 403.
+      operationId: deleteCompany
+      responses:
+        '204':
+          description: Company verwijderd
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /datacenters:
+    get:
+      tags:
+        - Datacenters
+      summary: Lijst van datacenters ophalen
+      description: |
+        Retourneert alle geregistreerde datacenters.
+        Toegang: superadmin, noc_admin, security. client en badgeowner krijgen 403.
+      operationId: listDatacenters
+      responses:
+        '200':
+          description: Lijst van datacenters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Datacenter'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Datacenters
+      summary: Nieuw datacenter aanmaken
+      description: |
+        Maakt een nieuw datacenter aan.
+        Toegang: superadmin. Alle andere rollen krijgen 403.
+      operationId: createDatacenter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatacenterInput'
+      responses:
+        '201':
+          description: Datacenter aangemaakt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Datacenter'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /datacenters/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    put:
+      tags:
+        - Datacenters
+      summary: Datacenter bijwerken
+      description: |
+        Werkt naam en adres van een datacenter bij.
+        Toegang: superadmin. Alle andere rollen krijgen 403.
+      operationId: updateDatacenter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatacenterInput'
+      responses:
+        '200':
+          description: Datacenter bijgewerkt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Datacenter'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Datacenters
+      summary: Datacenter verwijderen
+      description: |
+        Verwijdert een datacenter als er geen zalen meer aan gekoppeld zijn.
+        Toegang: superadmin. Alle andere rollen krijgen 403.
+      operationId: deleteDatacenter
+      responses:
+        '204':
+          description: Datacenter verwijderd
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /halls:
+    get:
+      tags:
+        - Halls
+      summary: Lijst van zalen ophalen
+      description: |
+        Retourneert zalen met datacenternaam, optioneel gefilterd op datacenterId.
+        Toegang: superadmin, noc_admin, security. client en badgeowner krijgen 403.
+      operationId: listHalls
+      parameters:
+        - name: datacenterId
+          in: query
+          required: false
+          description: Filter zalen op datacenter-ID
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Lijst van zalen
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Hall'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Halls
+      summary: Nieuwe zaal aanmaken
+      description: |
+        Maakt een nieuwe zaal aan binnen een bestaand datacenter.
+        Toegang: superadmin. Alle andere rollen krijgen 403.
+      operationId: createHall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HallInput'
+      responses:
+        '201':
+          description: Zaal aangemaakt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Hall'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /halls/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    put:
+      tags:
+        - Halls
+      summary: Zaal bijwerken
+      description: |
+        Werkt het datacenter en de naam van een zaal bij.
+        Toegang: superadmin. Alle andere rollen krijgen 403.
+      operationId: updateHall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HallInput'
+      responses:
+        '200':
+          description: Zaal bijgewerkt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Hall'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Halls
+      summary: Zaal verwijderen
+      description: |
+        Verwijdert een zaal als er geen serverruimtes meer in zitten.
+        Toegang: superadmin. Alle andere rollen krijgen 403.
+      operationId: deleteHall
+      responses:
+        '204':
+          description: Zaal verwijderd
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /server-rooms:
+    get:
+      tags:
+        - ServerRooms
+      summary: Lijst van serverruimtes ophalen
+      description: |
+        Retourneert serverruimtes inclusief zaal-, datacenter- en company-naam. Voor client wordt automatisch gefilterd op eigen company (queryparameter companyId wordt genegeerd).
+        Toegang: superadmin, noc_admin, security (alle), client (enkel eigen company). badgeowner krijgt 403.
+      operationId: listServerRooms
+      parameters:
+        - name: companyId
+          in: query
+          required: false
+          description: Optionele filter op company-ID (enkel voor superadmin, noc_admin en security)
+          schema:
+            type: integer
+            minimum: 1
+        - name: hallId
+          in: query
+          required: false
+          description: Optionele filter op zaal-ID
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Lijst van serverruimtes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServerRoom'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - ServerRooms
+      summary: Nieuwe serverruimte aanmaken
+      description: |
+        Maakt een nieuwe serverruimte aan binnen een zaal en koppelt die aan een company.
+        Toegang: superadmin. Alle andere rollen krijgen 403.
+      operationId: createServerRoom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServerRoomInput'
+      responses:
+        '201':
+          description: Serverruimte aangemaakt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerRoom'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /server-rooms/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    put:
+      tags:
+        - ServerRooms
+      summary: Serverruimte bijwerken
+      description: |
+        Werkt zaal, company en naam van een serverruimte bij.
+        Toegang: superadmin. Alle andere rollen krijgen 403.
+      operationId: updateServerRoom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServerRoomInput'
+      responses:
+        '200':
+          description: Serverruimte bijgewerkt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerRoom'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - ServerRooms
+      summary: Serverruimte verwijderen
+      description: |
+        Verwijdert een serverruimte indien mogelijk.
+        Toegang: superadmin. Alle andere rollen krijgen 403.
+      operationId: deleteServerRoom
+      responses:
+        '204':
+          description: Serverruimte verwijderd
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /clients:
+    get:
+      tags:
+        - Clients
+      summary: Lijst van client-accounts ophalen
+      description: |
+        Retourneert alle gebruikersaccounts met rol client (zonder password_hash).
+        Toegang: superadmin, noc_admin. security, client en badgeowner krijgen 403.
+      operationId: listClients
+      responses:
+        '200':
+          description: Lijst van client-accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Client'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Clients
+      summary: Nieuw client-account aanmaken
+      description: |
+        Maakt een loginaccount met vaste rol client aan voor de opgegeven company.
+        Toegang: superadmin, noc_admin. security, client en badgeowner krijgen 403.
+      operationId: createClient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewClient'
+      responses:
+        '201':
+          description: Client-account aangemaakt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /clients/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags:
+        - Clients
+      summary: Details van een client-account ophalen
+      description: |
+        Haalt een specifiek client-account op (zonder password_hash).
+        Toegang: superadmin, noc_admin. security, client en badgeowner krijgen 403.
+      operationId: getClientById
+      responses:
+        '200':
+          description: Gevonden client-account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Clients
+      summary: Client-account bijwerken
+      description: |
+        Werkt e-mailadres, gekoppelde company of is_active-status van een client-account bij.
+        Toegang: superadmin, noc_admin. security, client en badgeowner krijgen 403.
+      operationId: updateClient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClient'
+      responses:
+        '200':
+          description: Client-account bijgewerkt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Clients
+      summary: Client-account deactiveren (soft delete)
+      description: |
+        Zet is_active op 0 voor het client-account zodat historische badgeowner-koppelingen behouden blijven.
+        Toegang: superadmin, noc_admin. security, client en badgeowner krijgen 403.
+      operationId: deleteClient
+      responses:
+        '204':
+          description: Client-account gedeactiveerd
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /badgeowners:
+    get:
+      tags:
+        - Badgeowners
+      summary: Lijst van badgeowners ophalen
+      description: |
+        Retourneert badgeowners met berekend veld is_valid. Voor een client wordt altijd gefilterd op eigen company (queryparameter companyId wordt genegeerd).
+        Toegang: superadmin, noc_admin, security (alle companies), client (enkel eigen company). badgeowner krijgt 403.
+      operationId: listBadgeowners
+      parameters:
+        - name: companyId
+          in: query
+          required: false
+          description: Filter op company-ID (enkel voor superadmin, noc_admin en security)
+          schema:
+            type: integer
+            minimum: 1
+        - name: status
+          in: query
+          required: false
+          description: Filter op badgestatus
+          schema:
+            type: string
+            enum:
+              - actief
+              - geblokkeerd
+              - ingetrokken
+        - name: type
+          in: query
+          required: false
+          description: Filter op badgetype
+          schema:
+            type: string
+            enum:
+              - langdurig
+              - tijdelijk
+        - name: search
+          in: query
+          required: false
+          description: Zoekterm op voornaam, achternaam, e-mail of badgenummer
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lijst van badgeowners
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Badgeowner'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Badgeowners
+      summary: Nieuwe badgeowner en loginaccount aanmaken
+      description: |
+        Maakt in een transactie een badgeowner en gekoppeld user-account aan. Voor een client wordt companyId in de body genegeerd en geforceerd op de eigen company.
+        Toegang: superadmin, noc_admin (companyId verplicht), client (enkel voor eigen company). security en badgeowner krijgen 403.
+      operationId: createBadgeowner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewBadgeowner'
+      responses:
+        '201':
+          description: Badgeowner aangemaakt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Badgeowner'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /badgeowners/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags:
+        - Badgeowners
+      summary: Details van een badgeowner ophalen
+      description: |
+        Haalt een badgeowner op inclusief is_valid. Een client krijgt 404 als de badgeowner tot een andere company behoort.
+        Toegang: superadmin, noc_admin, security (alle), client (enkel eigen company, anders 404). badgeowner krijgt 403.
+      operationId: getBadgeownerById
+      responses:
+        '200':
+          description: Gevonden badgeowner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Badgeowner'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Badgeowners
+      summary: Badgeowner volledig bijwerken
+      description: |
+        Werkt gegevens van een badgeowner bij (inclusief gekoppeld e-mailadres in users).
+        Toegang: superadmin, noc_admin. client, security en badgeowner krijgen 403.
+      operationId: updateBadgeowner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBadgeowner'
+      responses:
+        '200':
+          description: Badgeowner bijgewerkt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Badgeowner'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Badgeowners
+      summary: Badgeowner verwijderen
+      description: |
+        Verwijdert een badgeowner en het eventueel gekoppelde user-account in een transactie.
+        Toegang: superadmin, noc_admin. client, security en badgeowner krijgen 403.
+      operationId: deleteBadgeowner
+      responses:
+        '204':
+          description: Badgeowner verwijderd
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /badgeowners/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    patch:
+      tags:
+        - Badgeowners
+      summary: Badgestatus wijzigen
+      description: |
+        Wijzigt de status van een badge naar actief, geblokkeerd of ingetrokken.
+        Toegang: superadmin, noc_admin. client, security en badgeowner krijgen 403.
+      operationId: updateBadgeownerStatus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusUpdate'
+      responses:
+        '200':
+          description: Badgestatus bijgewerkt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Badgeowner'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /badgeowners/{id}/access:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags:
+        - Access
+      summary: Toegekende serverruimtes van een badgeowner ophalen
+      description: |
+        Retourneert alle serverruimtes waartoe de badgeowner toegang heeft, inclusief zaal- en datacenternaam. Een client krijgt 404 voor een badgeowner van een andere company.
+        Toegang: superadmin, noc_admin, security (alle), client (enkel eigen company, anders 404). badgeowner krijgt 403.
+      operationId: getBadgeownerAccess
+      responses:
+        '200':
+          description: Lijst van toegekende serverruimtes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Access
+      summary: Serverruimte-toegang van een badgeowner vervangen
+      description: |
+        Vervangt de volledige toegangslijst van de badgeowner in een transactie. Alle opgegeven serverruimtes moeten toebehoren aan de company van de badgeowner (anders 400).
+        Toegang: superadmin, noc_admin, client (enkel voor badgeowners van eigen company, anders 404). security en badgeowner krijgen 403.
+      operationId: updateBadgeownerAccess
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAccessRequest'
+      responses:
+        '200':
+          description: Bijgewerkte toegangslijst
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /access-check:
+    get:
+      tags:
+        - Access
+      summary: Toegang van een badge tot een serverruimte controleren
+      description: |
+        Controleert of een badge op dit moment geldig is en toegang heeft tot de gevraagde serverruimte.
+        Toegang: superadmin, noc_admin, security. client en badgeowner krijgen 403.
+      operationId: checkBadgeAccess
+      parameters:
+        - name: badgeNumber
+          in: query
+          required: true
+          description: Badgenummer om te controleren
+          schema:
+            type: string
+        - name: serverRoomId
+          in: query
+          required: true
+          description: ID van de serverruimte
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Resultaat van de toegangscontrole
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessCheck'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /incidents:
+    get:
+      tags:
+        - Incidents
+      summary: Lijst van incidentmeldingen ophalen
+      description: |
+        Retourneert incidentmeldingen met gegevens van badgeowner en melder, optioneel gefilterd op status.
+        Toegang: superadmin, noc_admin, security. client en badgeowner krijgen 403.
+      operationId: listIncidents
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filter op incidentstatus
+          schema:
+            type: string
+            enum:
+              - open
+              - afgehandeld
+      responses:
+        '200':
+          description: Lijst van incidenten
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Incident'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Incidents
+      summary: Nieuwe incidentmelding aanmaken
+      description: |
+        Registreert een incident voor een badgeowner met status open.
+        Toegang: superadmin, noc_admin, security. client en badgeowner krijgen 403.
+      operationId: createIncident
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewIncident'
+      responses:
+        '201':
+          description: Incident aangemaakt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /incidents/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    patch:
+      tags:
+        - Incidents
+      summary: Status van een incidentmelding bijwerken
+      description: |
+        Wijzigt de status van een incident naar open of afgehandeld.
+        Toegang: superadmin, noc_admin. security, client en badgeowner krijgen 403.
+      operationId: updateIncidentStatus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentStatusUpdate'
+      responses:
+        '200':
+          description: Incidentstatus bijgewerkt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      description: Positief geheel ID van het record
+      schema:
+        type: integer
+        minimum: 1
+
+  responses:
+    BadRequest:
+      description: Ongeldige invoer of parameters
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Ongeldige invoer
+    Unauthorized:
+      description: Authenticatie vereist of ongeldige gegevens
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Authenticatie vereist
+    Forbidden:
+      description: Geen toegang voor deze rol
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Geen toegang voor deze rol
+    NotFound:
+      description: Record niet gevonden of buiten eigen company-bereik
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Record niet gevonden
+    Conflict:
+      description: Conflict met bestaande unieke waarde of gekoppelde records
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Waarde bestaat al
+
+  schemas:
+    Credentials:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: superadmin@badgemanagement.be
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          example: SuperAdmin123!
+
+    Token:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6InN1cGVyYWRtaW4ifQ.signature
+
+    CookieLoginResponse:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: Ingelogd
+
+    PasswordUpdate:
+      type: object
+      required:
+        - currentPassword
+        - newPassword
+      properties:
+        currentPassword:
+          type: string
+          minLength: 8
+          maxLength: 72
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 72
+
+    User:
+      type: object
+      required:
+        - id
+        - email
+        - role
+        - company_id
+      properties:
+        id:
+          type: integer
+          example: 4
+        email:
+          type: string
+          format: email
+          example: clienta@cloudcore.be
+        role:
+          type: string
+          enum:
+            - superadmin
+            - noc_admin
+            - security
+            - client
+            - badgeowner
+        company_id:
+          type: integer
+          nullable: true
+          example: 1
+        badgeowner:
+          $ref: '#/components/schemas/Badgeowner'
+
+    Company:
+      type: object
+      required:
+        - id
+        - name
+        - created_at
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          maxLength: 255
+          example: CloudCore NV
+        vat_number:
+          type: string
+          maxLength: 50
+          nullable: true
+          example: BE0123456789
+        created_at:
+          type: string
+          format: date-time
+
+    CompanyInput:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: NextCloud NV
+        vat_number:
+          type: string
+          maxLength: 50
+          nullable: true
+          example: BE0111222333
+
+    Datacenter:
+      type: object
+      required:
+        - id
+        - name
+        - address
+        - created_at
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          maxLength: 255
+          example: DC Brussel-Noord
+        address:
+          type: string
+          maxLength: 255
+          example: Industrielaan 42, 1070 Brussel
+        created_at:
+          type: string
+          format: date-time
+
+    DatacenterInput:
+      type: object
+      required:
+        - name
+        - address
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: DC Gent-Zeehaven
+        address:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Skaldenstraat 10, 9042 Gent
+
+    Hall:
+      type: object
+      required:
+        - id
+        - datacenter_id
+        - name
+      properties:
+        id:
+          type: integer
+          example: 1
+        datacenter_id:
+          type: integer
+          example: 1
+        datacenter_name:
+          type: string
+          example: DC Brussel-Noord
+        name:
+          type: string
+          maxLength: 100
+          example: Zaal A
+
+    HallInput:
+      type: object
+      required:
+        - datacenterId
+        - name
+      properties:
+        datacenterId:
+          type: integer
+          minimum: 1
+          example: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Zaal D
+
+    ServerRoom:
+      type: object
+      required:
+        - id
+        - hall_id
+        - company_id
+        - name
+      properties:
+        id:
+          type: integer
+          example: 1
+        hall_id:
+          type: integer
+          example: 1
+        hall_name:
+          type: string
+          example: Zaal A
+        datacenter_id:
+          type: integer
+          example: 1
+        datacenter_name:
+          type: string
+          example: DC Brussel-Noord
+        company_id:
+          type: integer
+          example: 1
+        company_name:
+          type: string
+          example: CloudCore NV
+        name:
+          type: string
+          maxLength: 100
+          example: SR-A1
+
+    ServerRoomInput:
+      type: object
+      required:
+        - hallId
+        - companyId
+        - name
+      properties:
+        hallId:
+          type: integer
+          minimum: 1
+          example: 1
+        companyId:
+          type: integer
+          minimum: 1
+          example: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: SR-A3
+
+    Client:
+      type: object
+      required:
+        - id
+        - email
+        - role
+        - company_id
+        - is_active
+      properties:
+        id:
+          type: integer
+          example: 4
+        email:
+          type: string
+          format: email
+          example: clienta@cloudcore.be
+        role:
+          type: string
+          enum:
+            - client
+        company_id:
+          type: integer
+          example: 1
+        company_name:
+          type: string
+          example: CloudCore NV
+        is_active:
+          type: integer
+          enum:
+            - 0
+            - 1
+          example: 1
+        created_at:
+          type: string
+          format: date-time
+
+    NewClient:
+      type: object
+      required:
+        - email
+        - password
+        - companyId
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: nieuwclient@cloudcore.be
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          example: ClientNieuw123!
+        companyId:
+          type: integer
+          minimum: 1
+          example: 1
+
+    UpdateClient:
+      type: object
+      required:
+        - email
+        - companyId
+        - is_active
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        companyId:
+          type: integer
+          minimum: 1
+        is_active:
+          type: boolean
+
+    Badgeowner:
+      type: object
+      required:
+        - id
+        - company_id
+        - created_by
+        - first_name
+        - last_name
+        - email
+        - badge_number
+        - badge_type
+        - valid_from
+        - status
+        - is_valid
+      properties:
+        id:
+          type: integer
+          example: 1
+        user_id:
+          type: integer
+          nullable: true
+          example: 6
+        company_id:
+          type: integer
+          example: 1
+        company_name:
+          type: string
+          example: CloudCore NV
+        created_by:
+          type: integer
+          example: 4
+        first_name:
+          type: string
+          maxLength: 100
+          example: Jan
+        last_name:
+          type: string
+          maxLength: 100
+          example: Peeters
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: badgeowner@cloudcore.be
+        phone:
+          type: string
+          maxLength: 30
+          nullable: true
+          example: '+32470112233'
+        badge_number:
+          type: string
+          maxLength: 50
+          example: BADGE-1001
+        badge_type:
+          type: string
+          enum:
+            - langdurig
+            - tijdelijk
+        valid_from:
+          type: string
+          format: date-time
+        valid_until:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum:
+            - actief
+            - geblokkeerd
+            - ingetrokken
+        is_valid:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    NewBadgeowner:
+      type: object
+      required:
+        - first_name
+        - last_name
+        - email
+        - badge_number
+        - badge_type
+        - initialPassword
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Sofie
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Janssens
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: sofie.janssens@cloudcore.be
+        phone:
+          type: string
+          maxLength: 30
+          nullable: true
+          example: '+32470998877'
+        badge_number:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: BADGE-2001
+        badge_type:
+          type: string
+          enum:
+            - langdurig
+            - tijdelijk
+        valid_from:
+          type: string
+          format: date-time
+        valid_until:
+          type: string
+          format: date-time
+          nullable: true
+          description: Verplicht en in de toekomst wanneer badge_type gelijk is aan tijdelijk
+        initialPassword:
+          type: string
+          minLength: 8
+          maxLength: 72
+          example: BadgePass123!
+        companyId:
+          type: integer
+          minimum: 1
+          description: Verplicht voor superadmin en noc_admin; wordt genegeerd voor client
+          example: 1
+
+    UpdateBadgeowner:
+      type: object
+      required:
+        - first_name
+        - last_name
+        - email
+        - badge_number
+        - badge_type
+        - status
+        - companyId
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        phone:
+          type: string
+          maxLength: 30
+          nullable: true
+        badge_number:
+          type: string
+          minLength: 1
+          maxLength: 50
+        badge_type:
+          type: string
+          enum:
+            - langdurig
+            - tijdelijk
+        valid_from:
+          type: string
+          format: date-time
+        valid_until:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum:
+            - actief
+            - geblokkeerd
+            - ingetrokken
+        companyId:
+          type: integer
+          minimum: 1
+
+    BadgeownerSelfUpdate:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 30
+          nullable: true
+        email:
+          type: string
+          format: email
+          maxLength: 255
+
+    StatusUpdate:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - actief
+            - geblokkeerd
+            - ingetrokken
+
+    AccessEntry:
+      type: object
+      required:
+        - id
+        - name
+        - hall_id
+        - hall_name
+        - datacenter_id
+        - datacenter_name
+        - company_id
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: SR-A1
+        hall_id:
+          type: integer
+          example: 1
+        hall_name:
+          type: string
+          example: Zaal A
+        datacenter_id:
+          type: integer
+          example: 1
+        datacenter_name:
+          type: string
+          example: DC Brussel-Noord
+        company_id:
+          type: integer
+          example: 1
+        granted_by:
+          type: integer
+          example: 4
+        granted_at:
+          type: string
+          format: date-time
+
+    AccessList:
+      type: array
+      items:
+        $ref: '#/components/schemas/AccessEntry'
+
+    UpdateAccessRequest:
+      type: object
+      required:
+        - serverRoomIds
+      properties:
+        serverRoomIds:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          example:
+            - 1
+            - 3
+
+    AccessCheck:
+      type: object
+      required:
+        - allowed
+        - reason
+      properties:
+        allowed:
+          type: boolean
+          example: false
+        reason:
+          type: string
+          nullable: true
+          description: Reden van weigering (onbekende badge, badge geblokkeerd, badge ingetrokken, badge verlopen, geen toegang tot dit lokaal) of null bij toegang
+          example: badge geblokkeerd
+
+    Incident:
+      type: object
+      required:
+        - id
+        - badgeowner_id
+        - reported_by
+        - reason
+        - status
+        - created_at
+      properties:
+        id:
+          type: integer
+          example: 1
+        badgeowner_id:
+          type: integer
+          example: 1
+        badge_number:
+          type: string
+          example: BADGE-1001
+        first_name:
+          type: string
+          example: Jan
+        last_name:
+          type: string
+          example: Peeters
+        badge_status:
+          type: string
+          enum:
+            - actief
+            - geblokkeerd
+            - ingetrokken
+        reported_by:
+          type: integer
+          example: 3
+        reported_by_email:
+          type: string
+          format: email
+          example: security@badgemanagement.be
+        reported_by_role:
+          type: string
+          example: security
+        reason:
+          type: string
+          maxLength: 500
+          example: Badge vergeten in te leveren bij balie
+        status:
+          type: string
+          enum:
+            - open
+            - afgehandeld
+        created_at:
+          type: string
+          format: date-time
+
+    NewIncident:
+      type: object
+      required:
+        - badgeownerId
+        - reason
+      properties:
+        badgeownerId:
+          type: integer
+          minimum: 1
+          example: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          example: Verdachte toegangspoging aan Zaal A buiten kantooruren
+
+    IncidentStatusUpdate:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - open
+            - afgehandeld
+
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: Ongeldige invoer
