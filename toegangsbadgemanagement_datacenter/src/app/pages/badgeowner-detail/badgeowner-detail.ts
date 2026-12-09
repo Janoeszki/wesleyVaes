@@ -332,7 +332,7 @@ export class BadgeownerDetail implements OnInit {
     this.sessionExpired.set(false);
     this.successMessage.set('');
 
-    // Wis vorige selectie zodat een 404 nooit verouderde badgegegevens toont
+    // Clear previous selection so a 404 never renders stale badge data
     this.store.selected.set(null);
     this.store.access.set([]);
 
@@ -371,6 +371,7 @@ export class BadgeownerDetail implements OnInit {
     this.successMessage.set('Badgeowner bijgewerkt');
   }
 
+  // Asks for confirmation before permanent revocation and reverts the select value if cancelled.
   async saveStatus(): Promise<void> {
     const badge = this.store.selected();
     const nextStatus = this.selectedStatus();
@@ -407,6 +408,7 @@ export class BadgeownerDetail implements OnInit {
     }
   }
 
+  // Requires confirmation before permanently deleting the badgeowner and its linked account.
   async deleteBadgeowner(): Promise<void> {
     const badge = this.store.selected();
     if (!badge) {
