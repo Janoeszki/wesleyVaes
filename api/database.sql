@@ -65,7 +65,7 @@ CREATE TABLE badgeowners (
   last_name VARCHAR(100) NOT NULL,
   email VARCHAR(255) NOT NULL,
   phone VARCHAR(30) NULL,
-  badge_number VARCHAR(50) NOT NULL UNIQUE,
+  badge_number CHAR(36) NOT NULL UNIQUE,   -- automatisch gegenereerde UUID v4 sleutel
   badge_type ENUM('langdurig', 'tijdelijk') NOT NULL,
   valid_from DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   valid_until DATETIME NULL,

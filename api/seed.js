@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import pool from './db.js';
 
 const SALT_ROUNDS = 10;   // standaard balans tussen veiligheid en snelheid bij lokaal testen
+const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function upsertUser(connection, { email, password, role, companyId = null }) {
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
@@ -85,13 +87,17 @@ async function seed() {
     });
 
     const [existingBadgeowner] = await connection.query(
-      'SELECT id FROM badgeowners WHERE badge_number = ? OR user_id = ? LIMIT 1',
-      ['BADGE-1001', badgeownerUserId],
+      'SELECT id, badge_number FROM badgeowners WHERE user_id = ? LIMIT 1',
+      [badgeownerUserId],
     );
 
     let badgeownerId;
     if (existingBadgeowner.length > 0) {
       badgeownerId = existingBadgeowner[0].id;
+      // Behoud bestaande UUID bij heruitvoeren van seed; vervang verouderde tekstcodes
+      const badgeNumber = UUID_V4_REGEX.test(existingBadgeowner[0].badge_number)
+        ? existingBadgeowner[0].badge_number
+        : randomUUID();
       await connection.query(
         `UPDATE badgeowners
          SET user_id = ?, company_id = 1, created_by = ?, first_name = ?, last_name = ?,
@@ -105,11 +111,12 @@ async function seed() {
           'Peeters',
           'badgeowner@cloudcore.be',
           '+32470112233',
-          'BADGE-1001',
+          badgeNumber,
           badgeownerId,
         ],
       );
     } else {
+      const badgeNumber = randomUUID();
       const [badgeResult] = await connection.query(
         `INSERT INTO badgeowners
            (user_id, company_id, created_by, first_name, last_name, email, phone, badge_number, badge_type, valid_until, status)
@@ -121,7 +128,7 @@ async function seed() {
           'Peeters',
           'badgeowner@cloudcore.be',
           '+32470112233',
-          'BADGE-1001',
+          badgeNumber,
         ],
       );
       badgeownerId = badgeResult.insertId;
