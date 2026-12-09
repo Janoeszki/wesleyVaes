@@ -26,9 +26,9 @@ export class Auth {
   canViewIncidents = computed(() => this.hasRole('noc_admin', 'security'));
   canReportIncidents = computed(() => this.hasRole('noc_admin', 'security'));
   canResolveIncidents = computed(() => this.hasRole('noc_admin'));
-  isBadgeowner = computed(() => this.role() === 'badgeowner');   // PATCH /me is exclusief voor badgeowner
+  isBadgeowner = computed(() => this.role() === 'badgeowner');   // PATCH /me is exclusive to badgeowner
 
-  // Geeft true als de huidige rol in de lijst staat; superadmin krijgt altijd toegang.
+  // Returns true when the current role matches; superadmin always has access.
   hasRole(...roles: Role[]): boolean {
     const current = this.role();
     if (!current) {
@@ -45,6 +45,7 @@ export class Auth {
     await this.loadMe();
   }
 
+  // Clears the server session cookie and always resets local user state in finally.
   async logout(): Promise<void> {
     try {
       await api<void>('/logout', { method: 'POST' });
@@ -53,8 +54,8 @@ export class Auth {
     }
   }
 
-  // Verifieert de actieve httpOnly-cookie via GET /me.
-  // Geeft null terug en wist de sessie bij een fout (bv. 401).
+  // Verifies the active httpOnly cookie via GET /me.
+  // Returns null and clears the local session on failure (e.g., 401).
   async loadMe(): Promise<User | null> {
     try {
       const me = await api<User>('/me');
@@ -66,7 +67,7 @@ export class Auth {
     }
   }
 
-  // Stuurt enkel de 4 whitelisted profielvelden omdat de API extra sleutels weigert met 400.
+  // Sends only the 4 whitelisted profile fields because the API rejects extra keys with 400.
   async updateProfile(data: ProfileUpdatePayload): Promise<Badgeowner> {
     const payload: ProfileUpdatePayload = {};
     if (data.first_name !== undefined) {
