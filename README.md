@@ -14,6 +14,7 @@ welke AI-tools je gebruikte, je drie belangrijkste prompts en minstens twee plaa
 ## AI-tools
 - Google Gemini's Antigravity
 - VS Code built in Cline Agent
+- Dia webbrowser, chatfunctie
 ## Drie belangrijkste prompts
 
 ## Handmatige code-wijziging (aanpassing of verbetering)
