@@ -13,9 +13,11 @@ De term Represential State Transfer (REST) werd bedacht door Fielding, Roy Thoma
 
 ### 1. Stateless
 Every request carries its own authentication and filter parameters, and the server keeps no client session state in memory or in the database between requests.
-- **JWT creation instead of server sessions:** [auth.js](./wesleyVaes/api/middleware/auth.js#L4-L10) signs a self-contained JWT (`{ id, role }`, expiring in `1h`) via `createToken(user)`.
-- **Per-request token extraction and verification:** [auth.js](./wesleyVaes/api/middleware/auth.js#L12-L77) reads the token from the `Authorization: Bearer <token>` header (or `token` cookie) on every protected request in `getToken(req)` and `auth(req, res, next)`, verifies it with `jwt.verify`, and populates `req.user` only for that single request.
-- **Stateless login/logout:** [routes/auth.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/auth.js#L53-L83) returns `{ token }` on `POST /login` without storing a session record, and `POST /logout` only clears the cookie on the client (`res.clearCookie`) with no server-side session teardown.
+- **JWT creation instead of server sessions:** [auth.js](./api/middleware/auth.js#L4-L10) signs a self-contained JWT (`{ id, role }`, expiring in `1h`) via `createToken(user)`.
+
+- **Per-request token extraction and verification:** [auth.js](./api/middleware/auth.js#L12-L77) reads the token from the `Authorization: Bearer <token>` header (or `token` cookie) on every protected request in `getToken(req)` and `auth(req, res, next)`, verifies it with `jwt.verify`, and populates `req.user` only for that single request.
+
+- **Stateless login/logout:** [routes/auth.js](./api/routes/auth.js#L53-L83) returns `{ token }` on `POST /login` without storing a session record, and `POST /logout` only clears the cookie on the client (`res.clearCookie`) with no server-side session teardown.
 - **Per-request filtering state:** Query parameters such as `companyId`, `status`, `type`, and `search` are passed and evaluated fresh on each call, for example in [badgeowners.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/badgeowners.js#L66-L121) and [locations.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/locations.js#L205-L242).
 
 ### 2. Client-Server
@@ -54,6 +56,59 @@ Bronnen:
 Welke HTTP-methodes zijn safe en welke zijn idempotent? Leg idempotent uit met een voorbeeld uit je eigen API: wat gebeurt er als dezelfde DELETE twee keer na elkaar binnenkomt?
 
 Leg daarna het verschil uit tussen 401 en 403, en tussen 200, 201 en 204. Geef bij elke code een situatie uit het badgeapp applicatie.
+
+Canceled list workspace files
+Ran list top-level workspace folders
+Killed task List workspace files
+Ran list API route and middleware files
+Analyzed server.js:L1-39
+Analyzed auth.js:L1-93
+Analyzed auth.js:L1-217
+Analyzed badgeowners.js:L1-694
+Analyzed incidents.js:L1-94
+Analyzed companies.js:L1-135
+Analyzed clients.js:L1-158
+Analyzed locations.js:L1-336
+
+### Safe en idempotente HTTP-methodes
+
+- **Safe** (verandert geen toestand op de server, puur lezend): `GET`, `HEAD`, `OPTIONS`, `TRACE`.
+- **Niet safe** (mag gegevens of servertoestand wijzigen): `POST`, `PUT`, `PATCH`, `DELETE`.
+- **Idempotent** (een of meerdere keren exact hetzelfde request versturen levert dezelfde eindtoestand op de server op als na de eerste keer): alle safe methodes (`GET`, `HEAD`, `OPTIONS`, `TRACE`), plus `PUT` en `DELETE`.
+- **Niet idempotent**: `POST` (elke call kan een nieuw record aanmaken) en volgens de HTTP-specificatie ook `PATCH` (niet gegarandeerd idempotent: een vaste statuswijziging zoals `PATCH /badgeowners/:id/status` is dat in de praktijk wel, maar een relatieve wijziging zoals een teller ophogen niet).
+
+### Idempotentie met een voorbeeld uit de badgeapp API
+
+Neem `DELETE /badgeowners/:id` in [badgeowners.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/badgeowners.js#L496-L539) (hetzelfde geldt voor `DELETE /companies/:id` in [companies.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/companies.js#L121-L133)):
+
+- **1e request (`DELETE /badgeowners/5`)**: de badgeowner bestaat. De API verwijdert het record uit `badgeowners` en het gekoppelde loginaccount uit `users`, commit de transactie en stuurt `204 No Content`. De eindtoestand op de server is dat badgeowner 5 niet meer bestaat.
+- **2e request (`DELETE /badgeowners/5`)**: de `SELECT` vindt geen record meer. De API doet een rollback en stuurt `404 Not Found` (`{ error: 'Badgeowner niet gevonden' }`). De eindtoestand op de server is onveranderd: badgeowner 5 bestaat nog altijd niet.
+
+Dat de tweede response een `404` is in plaats van `204` breekt de idempotentie niet. Idempotentie slaat op het **effect op de servertoestand**, niet op het terugkrijgen van dezelfde statuscode: of het verzoek nu een keer of vijf keer binnenkomt, badgeowner 5 is weg en verdere herhalingen veranderen niets meer aan de database.
+
+*(Bij `DELETE /clients/:id` in [clients.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/clients.js#L140-L156) gebeurt een soft delete met `UPDATE users SET is_active = 0`. Ook daar blijft de eindtoestand bij herhaling gelijk: de client blijft inactief.)*
+
+---
+
+### Verschil tussen 401 en 403
+
+- **401 Unauthorized (niet geauthenticeerd)**: de server weet niet wie de gebruiker is, of de aanmeldgegevens zijn ongeldig/verlopen.
+  - **In de badgeapp**: een request naar `GET /badgeowners` zonder `Authorization: Bearer <token>` header en zonder geldige `token`-cookie, of met een verlopen JWT, wordt tegengehouden door de `auth`-middleware in [auth.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/middleware/auth.js#L64-L77) met `401` (`Authenticatie vereist`). Ook `POST /login` bij een fout wachtwoord of onbekend e-mailadres in [auth.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/auth.js#L53-L63) geeft `401`.
+- **403 Forbidden (niet geautoriseerd)**: de gebruiker is wel geldig ingelogd, maar heeft niet de juiste rol of rechten voor de gevraagde actie.
+  - **In de badgeapp**: een ingelogde `security`-medewerker roept `POST /badgeowners` aan, of een `client` probeert `DELETE /badgeowners/5` of `POST /companies` uit te voeren. De `requireRole`-middleware in [auth.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/middleware/auth.js#L79-L86) kent de gebruiker, maar weigert de actie met `403` (`Geen toegang voor deze rol`).
+
+---
+
+### Verschil tussen 200, 201 en 204
+
+- **200 OK**: het request is geslaagd en de server stuurt gegevens terug in de response body (bij ophalen, controleren of bijwerken).
+  - **In de badgeapp**: `GET /badgeowners` en `GET /badgeowners/:id` sturen `200` met de badgeownergegevens, `GET /access-check` stuurt `200` met `{ allowed, reason }`, en `PUT /badgeowners/:id` of `PATCH /badgeowners/:id/status` in [badgeowners.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/badgeowners.js#L274-L494) stuurt `200` met het bijgewerkte record.
+- **201 Created**: het request is geslaagd en heeft een **nieuwe resource** aangemaakt; de response bevat het nieuw aangemaakte object (inclusief het nieuwe `id`).
+  - **In de badgeapp**: `POST /badgeowners` in [badgeowners.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/badgeowners.js#L142-L272) maakt een nieuwe gebruiker en badgeowner aan en antwoordt met `201` plus het nieuwe badgeowner-object. Hetzelfde geldt voor `POST /incidents` ([incidents.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/incidents.js#L43-L69)) en `POST /companies` ([companies.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/companies.js#L65-L87)).
+- **204 No Content**: het request is geslaagd, maar de server stuurt bewust een **lege response body** terug omdat er geen data teruggegeven hoeft te worden.
+  - **In de badgeapp**: `DELETE /badgeowners/:id` ([badgeowners.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/badgeowners.js#L496-L539)) stuurt `204` nadat de badgeowner verwijderd is. Ook `POST /logout` en `PATCH /me/password` in [auth.js](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/auth.js#L80-L83) (en [L185-L215](file:///c:/Users/wesle/Downloads/wesleyVaes/api/routes/auth.js#L185-L215)) antwoorden met `204` zonder body.
+
+
 
 # Vraag 3: CORS (research en toepassing)
 Je Angular-app op localhost:4200 krijgt een CORS-fout bij een request naar localhost:3000, terwijl hetzelfde request in Insomnia perfect werkt. Leg uit waarom.
