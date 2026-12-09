@@ -8,6 +8,14 @@ Wie bedacht de term REST, in welk document en in welk jaar? Kies drie van de arc
 
 Eigen mening: zou je voor dit project ook GraphQL overwegen? Waarom wel of niet?
 
+Antwoord1:
+
+
+Bron:
+- https://readme.com/resources/the-history-of-rest-apis
+- https://www.proquest.com/openview/fc2d064044b971dda476dfb429a2b344/1?pq-origsite=gscholar&cbl=18750
+
+
 Vraag 2: methodes en statuscodes (feiten)
 Welke HTTP-methodes zijn safe en welke zijn idempotent? Leg idempotent uit met een voorbeeld uit je eigen API: wat gebeurt er als dezelfde DELETE twee keer na elkaar binnenkomt?
 
