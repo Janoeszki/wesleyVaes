@@ -94,6 +94,11 @@ Wat is een preflight-request, en waarom stuurt de browser er een vooraf bij je P
 ## Antwoord3:
 CORS wordt alleen door webbrowsers afgedwongen. Omdat poort 4200 en poort 3000 verschillen, ziet de browser het request als cross-origin en blokkeert het antwoord zolang de API geen toestemming geeft via de juiste headers. Insomnia is een losse HTTP-client en controleert daar niet op. Bij een PATCH-request met een Authorization-header stuurt de browser eerst een automatisch OPTIONS-request (preflight) om na te gaan of die methode en header toegestaan zijn, omdat PATCH data aanpast en Authorization geen standaard veilige header is. Tijdens development kun je dit oplossen door CORS-headers in te stellen op je backend of door een proxy in Angular (proxy.conf.json) te gebruiken die verkeer doorstuurt naar poort 3000. Als frontend en API later op hetzelfde domein draaien, kies je voor de Angular-proxy. Zo boots je lokaal dezelfde situatie na als in productie en hoef je geen tijdelijke CORS-regels in je backend te bouwen.
 
+Bronnen:
+* https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS
+* https://www.webcraft.tw/articles/cross-origin-requests
+* https://angular.dev/tools/cli/serve
+
 # Vraag 4: waar bewaar je het token? (research)
 Veel tutorials en AI-assistenten bewaren een JWT gewoon in localStorage. Zoek op wat OWASP daarover zegt. Welk soort aanval maakt dit riskant, en hoe zou een aanvaller het token kunnen stelen?
 
@@ -101,3 +106,6 @@ Wat is het alternatief met een httpOnly-cookie, en welk nieuw risico moet je dan
 
 ## Antwoord4:
 OWASP raadt in de HTML5 Security Cheat Sheet af om een JWT in localStorage te bewaren, omdat elke JavaScript-code op jouw pagina daar zomaar bij kan. Bij een XSS-aanval (Cross-Site Scripting), bijvoorbeeld via een onbeveiligd invoerveld of een gehackt extern script, kan een aanvaller met een simpele regel code het token uit localStorage lezen en doorsturen naar zijn eigen server. Het betere alternatief is om het token vanuit de backend in een httpOnly-cookie met de Secure-vlag te plaatsen, zodat JavaScript er niet meer bij kan. Omdat een browser cookies automatisch meestuurt bij elk verzoek, loop je dan wel risico op CSRF (Cross-Site Request Forgery), waarbij een kwaadaardige site stiekem acties uitvoert namens de ingelogde gebruiker. Dat vang je op door SameSite=Strict of Lax in te stellen op de cookie, de Origin-header te controleren en een CSRF-token mee te sturen bij schrijfacties.
+
+Bronnen:
+* 
