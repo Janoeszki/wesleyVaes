@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import pool from './db.js';
 
-const SALT_ROUNDS = 10;   // standaard balans tussen veiligheid en snelheid bij lokaal testen
+const SALT_ROUNDS = 10;   // standard balance between security and speed for local testing
 const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+// Creates or resets a seed user by email and returns its user id.
 async function upsertUser(connection, { email, password, role, companyId = null }) {
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
   const [existing] = await connection.query(
@@ -27,6 +28,7 @@ async function upsertUser(connection, { email, password, role, companyId = null 
   return result.insertId;
 }
 
+// Runs all seed writes in one transaction and rolls back on failure.
 async function seed() {
   const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
@@ -78,7 +80,7 @@ async function seed() {
       companyId: 2,
     });
 
-    // Badgeowners krijgen company_id NULL op users; hun bedrijf hangt aan de badgeowners-tabel
+    // Badgeowners store company_id as NULL on users; their company lives on the badgeowners table
     const badgeownerUserId = await upsertUser(connection, {
       email: 'badgeowner@cloudcore.be',
       password: 'BadgeOwner123!',
@@ -94,7 +96,7 @@ async function seed() {
     let badgeownerId;
     if (existingBadgeowner.length > 0) {
       badgeownerId = existingBadgeowner[0].id;
-      // Behoud bestaande UUID bij heruitvoeren van seed; vervang verouderde tekstcodes
+      // Keep existing UUID when re-running seed; replace legacy text codes
       const badgeNumber = UUID_V4_REGEX.test(existingBadgeowner[0].badge_number)
         ? existingBadgeowner[0].badge_number
         : randomUUID();
