@@ -216,7 +216,7 @@ export class BadgeownerForm implements OnInit {
   mode = input<'create' | 'edit'>('create');
   saved = output<Badgeowner>();
 
-  // Enkel superadmin en noc_admin kiezen het bedrijf; voor client bepaalt de API dit zelf.
+  // Only superadmin and noc_admin choose the company; the API derives it for clients.
   showCompanySelect = computed(() => this.auth.role() !== 'client');
 
   readonly formModel = signal<BadgeownerFormModel>(this.createEmptyModel());
@@ -247,6 +247,7 @@ export class BadgeownerForm implements OnInit {
       when: ({ valueOf }) => valueOf(f.badge_type) === 'tijdelijk',
     });
 
+    // Enforces that temporary badges end strictly after valid_from.
     validate(f.valid_until, ({ value, valueOf }) => {
       if (valueOf(f.badge_type) !== 'tijdelijk') {
         return undefined;
@@ -271,6 +272,7 @@ export class BadgeownerForm implements OnInit {
   sessionExpired = signal(false);
 
   constructor() {
+    // Populates the form when editing an existing badgeowner without re-triggering signal tracking.
     effect(() => {
       const badge = this.initial();
       if (!badge) {
@@ -302,6 +304,7 @@ export class BadgeownerForm implements OnInit {
     }
   }
 
+  // Clears valid_until when switching back to a permanent badge.
   onTypeChange(): void {
     if (this.formModel().badge_type === 'langdurig' && this.formModel().valid_until) {
       this.formModel.update((current) => ({ ...current, valid_until: '' }));
@@ -339,7 +342,7 @@ export class BadgeownerForm implements OnInit {
           initialPassword: values.initialPassword,
         };
         if (this.showCompanySelect() && values.companyId) {
-          payload.companyId = Number(values.companyId);   // API verwacht camelCase companyId
+          payload.companyId = Number(values.companyId);   // API expects camelCase companyId
         }
         result = await this.store.create(payload);
         this.badgeForm().reset(this.createEmptyModel());
