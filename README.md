@@ -1,7 +1,17 @@
-README.md
-In de root van je repository staat een README.md met:
+# Stappenplan opstart API & Angular-app
+## Opstart API
+## Opstart Angular-app
 
-de stappen om de API en de Angular-app op te starten, zodat je lesgever ze zonder vragen kan draaien
-de login van 2 accounts (Superadmin & Client)
+# Logingegevens Superadmin & Client
+
+# Tabel Endpoints
 een tabel met je endpoints: methode, URL, wat er in de body zit en welke statuscodes je terugstuurt
-een AI-logboek: welke AI-tools je gebruikte, je drie belangrijkste prompts en minstens twee plaatsen waar je de code van de AI zelf hebt aangepast of verbeterd, met de reden waarom
+
+# AI-logboek
+welke AI-tools je gebruikte, je drie belangrijkste prompts en minstens twee plaatsen waar je de code van de AI zelf hebt aangepast of verbeterd, met de reden waarom
+## AI-tools
+
+## Drie belangrijkste prompts
+
+## Handmatige code-wijziging (aanpassing of verbetering)
+minstens twee plaatsen waar je de code van de AI zelf hebt aangepast of verbeterd, met de reden waarom
