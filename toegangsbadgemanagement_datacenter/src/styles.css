@@ -1,1 +1,283 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --color-navy: #031f30;
+  --color-navy-slate: #1e3a4c;
+  --color-brand-red: #dd0031;
+  --color-brand-red-hover: #b80028;
+  --color-brand-dot: #fc273f;
+  --color-muted: #516675;
+  --color-bg: #f4f6f8;
+  --color-surface: #ffffff;
+  --color-surface-alt: #eef2f5;
+  --color-surface-hover: #f7f9fb;
+  --color-border: #dce3e9;
+  --color-border-strong: #b8c5d0;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --shadow-sm: 0 1px 2px rgba(3, 31, 48, 0.06);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-navy);
+  background: var(--color-bg);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 0.75rem;
+  color: var(--color-navy);
+  line-height: 1.25;
+}
+
+a {
+  color: var(--color-navy-slate);
+}
+
+a:hover {
+  color: var(--color-brand-red);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.page-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Formuliervelden en knoppen */
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--color-navy);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.65rem;
+}
+
+input[type='checkbox'] {
+  width: auto;
+  padding: 0;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-surface);
+  background: var(--color-navy);
+  border: 1px solid var(--color-navy);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--color-navy-slate);
+  border-color: var(--color-navy-slate);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--color-brand-red);
+  border-color: var(--color-brand-red);
+  color: var(--color-surface);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-brand-red-hover);
+  border-color: var(--color-brand-red-hover);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  border-color: var(--color-navy-slate);
+  color: var(--color-navy-slate);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-surface-alt);
+}
+
+.btn-danger {
+  background: var(--color-brand-red);
+  border-color: var(--color-brand-red);
+  color: var(--color-surface);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--color-brand-red-hover);
+  border-color: var(--color-brand-red-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-red);
+  outline-offset: 2px;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.banner-error {
+  padding: 0.75rem 1rem;
+  background: #fff0f3;
+  border: 1px solid #f8c6d0;
+  border-left: 3px solid var(--color-brand-red);
+  border-radius: var(--radius-sm);
+  color: var(--color-brand-red);
+}
+
+.banner-success {
+  padding: 0.75rem 1rem;
+  background: #f1f8f2;
+  border: 1px solid #c8e6c9;
+  border-left: 3px solid #2e7d32;
+  border-radius: var(--radius-sm);
+  color: #2e7d32;
+}
+
+/* Verplichte basisregels voor formulieren, feedback en tabellen */
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 400px;
+}
+
+form.filter-bar {
+  flex-direction: row;
+  flex-wrap: wrap;
+  max-width: none;
+  align-items: flex-end;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-navy-slate);
+}
+
+.checkbox-label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+.error {
+  color: #dd0031;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.success {
+  color: #2e7d32;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.status-actief {
+  color: #2e7d32;
+  background: #f1f8f2;
+  border: 1px solid #c8e6c9;
+}
+
+.status-geblokkeerd {
+  color: #e65100;
+  background: #fff8f1;
+  border: 1px solid #ffe0b2;
+}
+
+.status-ingetrokken {
+  color: #dd0031;
+  background: #fff0f3;
+  border: 1px solid #f8c6d0;
+}
+
+.status-actief,
+.status-geblokkeerd,
+.status-ingetrokken {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+th,
+td {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+}
+
+thead th {
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.65rem 0.85rem;
+}
+
+tbody td {
+  padding: 0.65rem 0.85rem;
+  border-bottom-color: var(--color-border);
+}
+
+tbody tr:hover {
+  background: var(--color-surface-hover);
+}
