@@ -16,6 +16,7 @@ welke AI-tools je gebruikte, je drie belangrijkste prompts en minstens twee plaa
 - VS Code built in Cline Agent
 - Dia webbrowser, chatfunctie
 ## Drie belangrijkste prompts
+* Prompt 1: Setup API
 ```
 [swarm](slashCommand;swarm) 
     Je bent een ervaren Senior Backend Architect en Security Engineer.
