@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BadgeownerList } from '../../components/badgeowner-list/badgeowner-list';
+import { UiIcon } from '../../components/ui-icon/ui-icon';
 import { BadgeStatus, BadgeType } from '../../models/badgeowner';
 import { ApiError } from '../../services/api';
 import { Auth } from '../../services/auth';
@@ -9,17 +10,50 @@ import { LocationStore } from '../../services/location-store';
 
 @Component({
   selector: 'app-badgeowners',
-  imports: [RouterLink, BadgeownerList],
+  imports: [RouterLink, BadgeownerList, UiIcon],
   template: `
     <section>
       <div class="page-head">
         <div>
+          <p class="page-eyebrow">Toegangsbeheer</p>
           <h1>Badgeowners</h1>
-          <p class="muted">Overzicht en filtering van alle toegangsbadges.</p>
+          <p class="page-subtitle">Overzicht, filtering en rechtenbeheer van toegangsbadges.</p>
         </div>
         @if (auth.canCreateBadgeowners()) {
-          <a routerLink="/badgeowners/new" class="btn-link">Nieuwe badgeowner</a>
+          <a routerLink="/badgeowners/new" class="btn-link">
+            <app-icon name="plus" [size]="16" />
+            <span>Nieuwe badgeowner</span>
+          </a>
         }
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">Totaal</span>
+            <span class="kpi-icon kpi-slate"><app-icon name="users" [size]="17" /></span>
+          </div>
+          <div class="kpi-value">{{ store.badgeowners().length }}</div>
+          <div class="kpi-sub">Zichtbare badgehouders</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">Geldige badges</span>
+            <span class="kpi-icon kpi-emerald"><app-icon name="badge" [size]="17" /></span>
+          </div>
+          <div class="kpi-value">{{ store.validCount() }}</div>
+          <div class="kpi-sub">Actief en binnen geldigheid</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">Tijdelijke badges</span>
+            <span class="kpi-icon kpi-teal"><app-icon name="clock" [size]="17" /></span>
+          </div>
+          <div class="kpi-value">{{ store.temporaryCount() }}</div>
+          <div class="kpi-sub">Met automatische einddatum</div>
+        </div>
       </div>
 
       <div class="card">
@@ -66,7 +100,10 @@ import { LocationStore } from '../../services/location-store';
           }
 
           <div class="actions">
-            <button type="submit" [disabled]="loading()">Filteren</button>
+            <button type="submit" class="btn-primary" [disabled]="loading()">
+              <app-icon name="search" [size]="15" />
+              <span>Filteren</span>
+            </button>
             <button type="button" class="btn-secondary" [disabled]="loading()" (click)="resetFilters()">
               Wissen
             </button>
@@ -87,60 +124,14 @@ import { LocationStore } from '../../services/location-store';
     </section>
   `,
   styles: `
-    .page-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1rem;
-      margin-bottom: 1rem;
-    }
-
-    .page-head h1 {
-      margin-bottom: 0.2rem;
-    }
-
-    .muted {
-      margin: 0;
-      color: var(--color-muted);
-      font-size: 0.875rem;
-    }
-
-    .btn-link {
-      display: inline-block;
-      padding: 0.5rem 0.95rem;
-      border-radius: var(--radius-sm);
-      background: var(--color-brand-red);
-      color: var(--color-surface);
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.875rem;
-    }
-
-    .btn-link:hover {
-      background: var(--color-brand-red-hover);
-      color: var(--color-surface);
-    }
-
     .error-box {
       margin-bottom: 1rem;
-    }
-
-    @media (max-width: 480px) {
-      .btn-link {
-        width: 100%;
-        text-align: center;
-        min-height: 44px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
     }
   `,
 })
 export class Badgeowners implements OnInit {
   readonly auth = inject(Auth);
-  private readonly store = inject(BadgeownerStore);
+  readonly store = inject(BadgeownerStore);
   readonly locationStore = inject(LocationStore);
 
   search = signal('');
