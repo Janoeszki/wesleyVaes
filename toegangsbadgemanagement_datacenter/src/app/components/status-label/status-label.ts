@@ -3,7 +3,12 @@ import { BadgeStatus } from '../../models/badgeowner';
 
 @Component({
   selector: 'app-status-label',
-  template: `<span [class]="cssClass()">{{ label() }}</span>`,
+  template: `
+    <span class="status-pill" [class]="cssClass()">
+      <span class="status-dot" aria-hidden="true"></span>
+      {{ label() }}
+    </span>
+  `,
 })
 export class StatusLabel {
   status = input.required<BadgeStatus>();
