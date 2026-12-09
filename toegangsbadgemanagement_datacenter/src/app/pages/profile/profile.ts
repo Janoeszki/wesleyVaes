@@ -229,7 +229,7 @@ import { Auth } from '../../services/auth';
 
     .meta-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
       gap: 0.85rem;
       margin: 0;
     }
@@ -245,6 +245,7 @@ import { Auth } from '../../services/auth';
     .meta-grid dd {
       margin: 0.2rem 0 0;
       font-weight: 600;
+      overflow-wrap: anywhere;
     }
   `,
 })
