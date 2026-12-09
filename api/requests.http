@@ -1,0 +1,746 @@
+@baseUrl = http://localhost:3000
+
+### 0. Seed logins voor alle 6 accounts (Scenario 1)
+
+# @name loginSuperadmin
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "email": "superadmin@badgemanagement.be",
+  "password": "SuperAdmin123!"
+}
+
+###
+
+# @name loginNoc
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "email": "noc@badgemanagement.be",
+  "password": "NocAdmin123!"
+}
+
+###
+
+# @name loginSecurity
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "email": "security@badgemanagement.be",
+  "password": "Security123!"
+}
+
+###
+
+# @name loginClientA
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "email": "clienta@cloudcore.be",
+  "password": "ClientA123!"
+}
+
+###
+
+# @name loginClientB
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "email": "clientb@datashield.be",
+  "password": "ClientB123!"
+}
+
+###
+
+# @name loginBadgeowner
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "email": "badgeowner@cloudcore.be",
+  "password": "BadgeOwner123!"
+}
+
+### Tokens uit bovenstaande login-responses
+@superadminToken = {{loginSuperadmin.response.body.$.token}}
+@nocToken = {{loginNoc.response.body.$.token}}
+@securityToken = {{loginSecurity.response.body.$.token}}
+@clientAToken = {{loginClientA.response.body.$.token}}
+@clientBToken = {{loginClientB.response.body.$.token}}
+@badgeownerToken = {{loginBadgeowner.response.body.$.token}}
+
+### 1. Authenticatie, cookies en profiel (Scenario 1, 9, 10, 12)
+
+### Scenario 1: Login met fout wachtwoord (verwacht 401)
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "email": "superadmin@badgemanagement.be",
+  "password": "FoutWachtwoord!"
+}
+
+### Scenario 1: GET /me zonder token (verwacht 401)
+GET {{baseUrl}}/me
+
+### GET /me als superadmin (verwacht 200)
+GET {{baseUrl}}/me
+Authorization: Bearer {{superadminToken}}
+
+### GET /me als badgeowner (verwacht 200 inclusief badgeowner-object en is_valid)
+GET {{baseUrl}}/me
+Authorization: Bearer {{badgeownerToken}}
+
+### Scenario 9: Badgeowner past eigen telefoonnummer aan via PATCH /me (verwacht 200)
+PATCH {{baseUrl}}/me
+Authorization: Bearer {{badgeownerToken}}
+Content-Type: application/json
+
+{
+  "phone": "+32470556677"
+}
+
+### Scenario 9: Badgeowner probeert verboden veld (status / badge_type) via PATCH /me (verwacht 400)
+PATCH {{baseUrl}}/me
+Authorization: Bearer {{badgeownerToken}}
+Content-Type: application/json
+
+{
+  "phone": "+32470556677",
+  "status": "geblokkeerd",
+  "badge_type": "tijdelijk"
+}
+
+### PATCH /me als client is verboden (verwacht 403)
+PATCH {{baseUrl}}/me
+Authorization: Bearer {{clientAToken}}
+Content-Type: application/json
+
+{
+  "phone": "+32470000000"
+}
+
+### PATCH /me/password met fout huidig wachtwoord (verwacht 401)
+PATCH {{baseUrl}}/me/password
+Authorization: Bearer {{badgeownerToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "VerkeerdPassword1!",
+  "newPassword": "NieuwPassword123!"
+}
+
+### PATCH /me/password geldig (verwacht 204)
+PATCH {{baseUrl}}/me/password
+Authorization: Bearer {{badgeownerToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "BadgeOwner123!",
+  "newPassword": "BadgeOwnerNew123!"
+}
+
+### PATCH /me/password terugzetten naar seed-wachtwoord (verwacht 204)
+PATCH {{baseUrl}}/me/password
+Authorization: Bearer {{badgeownerToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "BadgeOwnerNew123!",
+  "newPassword": "BadgeOwner123!"
+}
+
+### Scenario 12: Login met httpOnly-cookie (verwacht 200 + Set-Cookie met HttpOnly en SameSite=Strict)
+### Controleer ook via terminal:
+### curl -i -X POST http://localhost:3000/login-cookie -H "Content-Type: application/json" -d "{\"email\":\"superadmin@badgemanagement.be\",\"password\":\"SuperAdmin123!\"}"
+POST {{baseUrl}}/login-cookie
+Content-Type: application/json
+
+{
+  "email": "superadmin@badgemanagement.be",
+  "password": "SuperAdmin123!"
+}
+
+### Logout wist sessiecookie (verwacht 204)
+POST {{baseUrl}}/logout
+
+### 2. Companies en locaties - Superadmin CRUD (Scenario 11)
+
+### GET /companies als superadmin (verwacht 200 - alle companies)
+GET {{baseUrl}}/companies
+Authorization: Bearer {{superadminToken}}
+
+### GET /companies als clientA (verwacht 200 - enkel eigen company CloudCore NV)
+GET {{baseUrl}}/companies
+Authorization: Bearer {{clientAToken}}
+
+### GET /companies als badgeowner (verwacht 403)
+GET {{baseUrl}}/companies
+Authorization: Bearer {{badgeownerToken}}
+
+### GET /companies/2 als clientA (andere company, verwacht 404 voor tenant-isolatie)
+GET {{baseUrl}}/companies/2
+Authorization: Bearer {{clientAToken}}
+
+### POST /companies als noc_admin is verboden (verwacht 403)
+POST {{baseUrl}}/companies
+Authorization: Bearer {{nocToken}}
+Content-Type: application/json
+
+{
+  "name": "Verboden Firma NV",
+  "vat_number": "BE0999888777"
+}
+
+### Scenario 11: Superadmin maakt nieuwe company aan (verwacht 201)
+# @name createdCompany
+POST {{baseUrl}}/companies
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "name": "NextCloud Infra NV",
+  "vat_number": "BE0111222333"
+}
+
+###
+@newCompanyId = {{createdCompany.response.body.$.id}}
+
+### Superadmin haalt nieuwe company op (verwacht 200)
+GET {{baseUrl}}/companies/{{newCompanyId}}
+Authorization: Bearer {{superadminToken}}
+
+### Superadmin werkt company bij (verwacht 200)
+PUT {{baseUrl}}/companies/{{newCompanyId}}
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "name": "NextCloud Infra BV",
+  "vat_number": "BE0111222444"
+}
+
+### Superadmin probeert company in gebruik (id=1) te verwijderen (verwacht 409)
+DELETE {{baseUrl}}/companies/1
+Authorization: Bearer {{superadminToken}}
+
+### Superadmin verwijdert nieuwe ongebruikte company (verwacht 204)
+DELETE {{baseUrl}}/companies/{{newCompanyId}}
+Authorization: Bearer {{superadminToken}}
+
+### --- Datacenters ---
+
+### GET /datacenters als security (verwacht 200)
+GET {{baseUrl}}/datacenters
+Authorization: Bearer {{securityToken}}
+
+### GET /datacenters als clientA (verwacht 403)
+GET {{baseUrl}}/datacenters
+Authorization: Bearer {{clientAToken}}
+
+### POST /datacenters als superadmin (verwacht 201)
+# @name createdDatacenter
+POST {{baseUrl}}/datacenters
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "name": "DC Gent-Zeehaven",
+  "address": "Skaldenstraat 10, 9042 Gent"
+}
+
+###
+@newDatacenterId = {{createdDatacenter.response.body.$.id}}
+
+### PUT /datacenters/:id als superadmin (verwacht 200)
+PUT {{baseUrl}}/datacenters/{{newDatacenterId}}
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "name": "DC Gent-Noord",
+  "address": "Skaldenstraat 12, 9042 Gent"
+}
+
+### --- Halls ---
+
+### GET /halls?datacenterId=1 als security (verwacht 200)
+GET {{baseUrl}}/halls?datacenterId=1
+Authorization: Bearer {{securityToken}}
+
+### POST /halls als superadmin (verwacht 201)
+# @name createdHall
+POST {{baseUrl}}/halls
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "datacenterId": {{newDatacenterId}},
+  "name": "Zaal G1"
+}
+
+###
+@newHallId = {{createdHall.response.body.$.id}}
+
+### PUT /halls/:id als superadmin (verwacht 200)
+PUT {{baseUrl}}/halls/{{newHallId}}
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "datacenterId": {{newDatacenterId}},
+  "name": "Zaal G1-Updated"
+}
+
+### --- Server Rooms ---
+
+### GET /server-rooms als clientA (verwacht 200 - enkel eigen company 1, ook al staat companyId=2 in query)
+GET {{baseUrl}}/server-rooms?companyId=2
+Authorization: Bearer {{clientAToken}}
+
+### GET /server-rooms als superadmin (verwacht 200)
+GET {{baseUrl}}/server-rooms
+Authorization: Bearer {{superadminToken}}
+
+### POST /server-rooms als superadmin (verwacht 201)
+# @name createdServerRoom
+POST {{baseUrl}}/server-rooms
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "hallId": {{newHallId}},
+  "companyId": 1,
+  "name": "SR-G1-A"
+}
+
+###
+@newServerRoomId = {{createdServerRoom.response.body.$.id}}
+
+### PUT /server-rooms/:id als superadmin (verwacht 200)
+PUT {{baseUrl}}/server-rooms/{{newServerRoomId}}
+Authorization: Bearer {{superadminToken}}
+Content-Type: application/json
+
+{
+  "hallId": {{newHallId}},
+  "companyId": 1,
+  "name": "SR-G1-B"
+}
+
+### DELETE /server-rooms/:id, /halls/:id en /datacenters/:id opruimen als superadmin (verwacht 204)
+DELETE {{baseUrl}}/server-rooms/{{newServerRoomId}}
+Authorization: Bearer {{superadminToken}}
+
+###
+DELETE {{baseUrl}}/halls/{{newHallId}}
+Authorization: Bearer {{superadminToken}}
+
+###
+DELETE {{baseUrl}}/datacenters/{{newDatacenterId}}
+Authorization: Bearer {{superadminToken}}
+
+### 3. Clients beheer (Scenario 2)
+
+### GET /clients als noc_admin (verwacht 200)
+GET {{baseUrl}}/clients
+Authorization: Bearer {{nocToken}}
+
+### GET /clients als security (verwacht 403)
+GET {{baseUrl}}/clients
+Authorization: Bearer {{securityToken}}
+
+### Scenario 2: Security probeert een client aan te maken (verwacht 403)
+POST {{baseUrl}}/clients
+Authorization: Bearer {{securityToken}}
+Content-Type: application/json
+
+{
+  "email": "verbodenclient@cloudcore.be",
+  "password": "ClientTest123!",
+  "companyId": 1
+}
+
+### Scenario 2: NOC maakt een client aan voor company A (verwacht 201)
+# @name createdClient
+POST {{baseUrl}}/clients
+Authorization: Bearer {{nocToken}}
+Content-Type: application/json
+
+{
+  "email": "client.extra@cloudcore.be",
+  "password": "ClientExtra123!",
+  "companyId": 1
+}
+
+###
+@newClientId = {{createdClient.response.body.$.id}}
+
+### Scenario 2: NOC probeert dubbel e-mailadres aan te maken (verwacht 409)
+POST {{baseUrl}}/clients
+Authorization: Bearer {{nocToken}}
+Content-Type: application/json
+
+{
+  "email": "client.extra@cloudcore.be",
+  "password": "ClientExtra123!",
+  "companyId": 1
+}
+
+### GET /clients/:id als noc_admin (verwacht 200)
+GET {{baseUrl}}/clients/{{newClientId}}
+Authorization: Bearer {{nocToken}}
+
+### PUT /clients/:id als noc_admin (verwacht 200)
+PUT {{baseUrl}}/clients/{{newClientId}}
+Authorization: Bearer {{nocToken}}
+Content-Type: application/json
+
+{
+  "email": "client.extra.updated@cloudcore.be",
+  "companyId": 1,
+  "is_active": true
+}
+
+### DELETE /clients/:id als noc_admin (soft delete, verwacht 204)
+DELETE {{baseUrl}}/clients/{{newClientId}}
+Authorization: Bearer {{nocToken}}
+
+### 4. Badgeowners en isolatie (Scenario 3, 4, 5, 7, 10)
+
+### Scenario 10: Badgeowner probeert GET /badgeowners (verwacht 403)
+GET {{baseUrl}}/badgeowners
+Authorization: Bearer {{badgeownerToken}}
+
+### Matrix: Badgeowner probeert GET /server-rooms, /clients, /access-check en /incidents (verwacht 403)
+GET {{baseUrl}}/server-rooms
+Authorization: Bearer {{badgeownerToken}}
+
+###
+GET {{baseUrl}}/clients
+Authorization: Bearer {{badgeownerToken}}
+
+###
+GET {{baseUrl}}/access-check?badgeNumber=BADGE-1001&serverRoomId=1
+Authorization: Bearer {{badgeownerToken}}
+
+###
+GET {{baseUrl}}/incidents
+Authorization: Bearer {{badgeownerToken}}
+
+### Scenario 7: Security leest alle badgeowners (verwacht 200)
+GET {{baseUrl}}/badgeowners
+Authorization: Bearer {{securityToken}}
+
+### Filter-test op GET /badgeowners met status, type en search (verwacht 200)
+GET {{baseUrl}}/badgeowners?status=actief&type=langdurig&search=Jan
+Authorization: Bearer {{nocToken}}
+
+### Scenario 3: ClientA maakt langdurige badgeowner aan (verwacht 201)
+# @name createdLongBadgeowner
+POST {{baseUrl}}/badgeowners
+Authorization: Bearer {{clientAToken}}
+Content-Type: application/json
+
+{
+  "first_name": "Sofie",
+  "last_name": "Janssens",
+  "email": "sofie.janssens@cloudcore.be",
+  "phone": "+32470998877",
+  "badge_number": "BADGE-2001",
+  "badge_type": "langdurig",
+  "initialPassword": "BadgeSofie123!"
+}
+
+###
+@longBadgeId = {{createdLongBadgeowner.response.body.$.id}}
+
+### Scenario 3: ClientA maakt tijdelijke badgeowner zonder valid_until (verwacht 400)
+POST {{baseUrl}}/badgeowners
+Authorization: Bearer {{clientAToken}}
+Content-Type: application/json
+
+{
+  "first_name": "Tom",
+  "last_name": "Maes",
+  "email": "tom.maes@cloudcore.be",
+  "badge_number": "BADGE-2002",
+  "badge_type": "tijdelijk",
+  "initialPassword": "BadgeTom123!"
+}
+
+### Scenario 3: ClientA maakt tijdelijke badgeowner correct aan met valid_until (verwacht 201)
+# @name createdTempBadgeowner
+POST {{baseUrl}}/badgeowners
+Authorization: Bearer {{clientAToken}}
+Content-Type: application/json
+
+{
+  "first_name": "Tom",
+  "last_name": "Maes",
+  "email": "tom.maes@cloudcore.be",
+  "phone": "+32471223344",
+  "badge_number": "BADGE-2002",
+  "badge_type": "tijdelijk",
+  "valid_until": "2027-12-31T23:59:59Z",
+  "initialPassword": "BadgeTom123!"
+}
+
+###
+@tempBadgeId = {{createdTempBadgeowner.response.body.$.id}}
+
+### Scenario 4: ClientA stuurt companyId=2 (company B) mee; wordt genegeerd en geforceerd op company_id=1 (verwacht 201)
+# @name createdSpoofCompanyBadge
+POST {{baseUrl}}/badgeowners
+Authorization: Bearer {{clientAToken}}
+Content-Type: application/json
+
+{
+  "first_name": "Lucas",
+  "last_name": "Vermeulen",
+  "email": "lucas.vermeulen@cloudcore.be",
+  "badge_number": "BADGE-2003",
+  "badge_type": "langdurig",
+  "companyId": 2,
+  "initialPassword": "BadgeLucas123!"
+}
+
+###
+@spoofBadgeId = {{createdSpoofCompanyBadge.response.body.$.id}}
+
+### Scenario 5: ClientB vraagt badgeowner van company A op (verwacht 404)
+GET {{baseUrl}}/badgeowners/{{longBadgeId}}
+Authorization: Bearer {{clientBToken}}
+
+### Scenario 5 & Matrix: ClientB probeert badgeowner van company A aan te passen via PUT (verwacht 403)
+PUT {{baseUrl}}/badgeowners/{{longBadgeId}}
+Authorization: Bearer {{clientBToken}}
+Content-Type: application/json
+
+{
+  "first_name": "Gehackt",
+  "last_name": "Janssens",
+  "email": "sofie.janssens@cloudcore.be",
+  "badge_number": "BADGE-2001",
+  "badge_type": "langdurig",
+  "status": "actief",
+  "companyId": 2
+}
+
+### Matrix: ClientA probeert eigen badgeowner te wijzigen via PUT (verwacht 403, enkel superadmin/noc_admin)
+PUT {{baseUrl}}/badgeowners/{{longBadgeId}}
+Authorization: Bearer {{clientAToken}}
+Content-Type: application/json
+
+{
+  "first_name": "Sofie",
+  "last_name": "Janssens-Update",
+  "email": "sofie.janssens@cloudcore.be",
+  "badge_number": "BADGE-2001",
+  "badge_type": "langdurig",
+  "status": "actief",
+  "companyId": 1
+}
+
+### Matrix: ClientA probeert status te wijzigen via PATCH (verwacht 403)
+PATCH {{baseUrl}}/badgeowners/{{longBadgeId}}/status
+Authorization: Bearer {{clientAToken}}
+Content-Type: application/json
+
+{
+  "status": "geblokkeerd"
+}
+
+### Matrix: ClientA probeert badgeowner te verwijderen via DELETE (verwacht 403)
+DELETE {{baseUrl}}/badgeowners/{{longBadgeId}}
+Authorization: Bearer {{clientAToken}}
+
+### Scenario 7: Security leest badgeowner en status (verwacht 200)
+GET {{baseUrl}}/badgeowners/{{longBadgeId}}
+Authorization: Bearer {{securityToken}}
+
+### Scenario 7: Security probeert status te wijzigen (verwacht 403)
+PATCH {{baseUrl}}/badgeowners/{{longBadgeId}}/status
+Authorization: Bearer {{securityToken}}
+Content-Type: application/json
+
+{
+  "status": "geblokkeerd"
+}
+
+### Security probeert badgeowner aan te maken (verwacht 403)
+POST {{baseUrl}}/badgeowners
+Authorization: Bearer {{securityToken}}
+Content-Type: application/json
+
+{
+  "first_name": "Verboden",
+  "last_name": "Badge",
+  "email": "verboden@cloudcore.be",
+  "badge_number": "BADGE-9999",
+  "badge_type": "langdurig",
+  "companyId": 1,
+  "initialPassword": "BadgePass123!"
+}
+
+### NOC werkt badgeowner bij via PUT (verwacht 200)
+PUT {{baseUrl}}/badgeowners/{{longBadgeId}}
+Authorization: Bearer {{nocToken}}
+Content-Type: application/json
+
+{
+  "first_name": "Sofie",
+  "last_name": "Janssens-Peeters",
+  "email": "sofie.janssens@cloudcore.be",
+  "phone": "+32470998877",
+  "badge_number": "BADGE-2001",
+  "badge_type": "langdurig",
+  "status": "actief",
+  "companyId": 1
+}
+
+### 5. Toegangsrechten en access-check (Scenario 6, 8)
+
+### Scenario 6: ClientA kent serverruimtes van company A (1 en 3) toe (verwacht 200)
+PUT {{baseUrl}}/badgeowners/{{longBadgeId}}/access
+Authorization: Bearer {{clientAToken}}
+Content-Type: application/json
+
+{
+  "serverRoomIds": [1, 3]
+}
+
+### Scenario 6: ClientA probeert lokaal van company B (2) toe te kennen (verwacht 400)
+PUT {{baseUrl}}/badgeowners/{{longBadgeId}}/access
+Authorization: Bearer {{clientAToken}}
+Content-Type: application/json
+
+{
+  "serverRoomIds": [2]
+}
+
+### GET /badgeowners/:id/access als clientA (verwacht 200)
+GET {{baseUrl}}/badgeowners/{{longBadgeId}}/access
+Authorization: Bearer {{clientAToken}}
+
+### GET /badgeowners/:id/access als clientB op company A badgeowner (verwacht 404)
+GET {{baseUrl}}/badgeowners/{{longBadgeId}}/access
+Authorization: Bearer {{clientBToken}}
+
+### GET /badgeowners/:id/access als security (verwacht 200)
+GET {{baseUrl}}/badgeowners/{{longBadgeId}}/access
+Authorization: Bearer {{securityToken}}
+
+### PUT /badgeowners/:id/access als security is verboden (verwacht 403)
+PUT {{baseUrl}}/badgeowners/{{longBadgeId}}/access
+Authorization: Bearer {{securityToken}}
+Content-Type: application/json
+
+{
+  "serverRoomIds": [1]
+}
+
+### Access-check als security voor geldige badge met toegang (verwacht 200, allowed: true)
+GET {{baseUrl}}/access-check?badgeNumber=BADGE-2001&serverRoomId=1
+Authorization: Bearer {{securityToken}}
+
+### Access-check als security voor lokaal zonder toegang (verwacht 200, allowed: false, reason: "geen toegang tot dit lokaal")
+GET {{baseUrl}}/access-check?badgeNumber=BADGE-2001&serverRoomId=4
+Authorization: Bearer {{securityToken}}
+
+### Access-check voor onbekende badge (verwacht 200, allowed: false, reason: "onbekende badge")
+GET {{baseUrl}}/access-check?badgeNumber=BADGE-ONBEKEND&serverRoomId=1
+Authorization: Bearer {{securityToken}}
+
+### Scenario 8: NOC blokkeert de badge (verwacht 200)
+PATCH {{baseUrl}}/badgeowners/{{longBadgeId}}/status
+Authorization: Bearer {{nocToken}}
+Content-Type: application/json
+
+{
+  "status": "geblokkeerd"
+}
+
+### Scenario 8: Access-check na blokkeren (verwacht 200, allowed: false, reason: "badge geblokkeerd")
+GET {{baseUrl}}/access-check?badgeNumber=BADGE-2001&serverRoomId=1
+Authorization: Bearer {{securityToken}}
+
+### NOC activeert de badge terug (verwacht 200)
+PATCH {{baseUrl}}/badgeowners/{{longBadgeId}}/status
+Authorization: Bearer {{nocToken}}
+Content-Type: application/json
+
+{
+  "status": "actief"
+}
+
+### Matrix: ClientA probeert access-check uit te voeren (verwacht 403)
+GET {{baseUrl}}/access-check?badgeNumber=BADGE-2001&serverRoomId=1
+Authorization: Bearer {{clientAToken}}
+
+### 6. Incidentmeldingen (Matrix Security en NOC)
+
+### Security maakt nieuw incident aan (verwacht 201)
+# @name createdIncident
+POST {{baseUrl}}/incidents
+Authorization: Bearer {{securityToken}}
+Content-Type: application/json
+
+{
+  "badgeownerId": {{longBadgeId}},
+  "reason": "Badgehouder probeerde Zaal B te betreden zonder begeleiding"
+}
+
+###
+@newIncidentId = {{createdIncident.response.body.$.id}}
+
+### Security bekijkt alle incidenten (verwacht 200)
+GET {{baseUrl}}/incidents?status=open
+Authorization: Bearer {{securityToken}}
+
+### ClientA probeert incident aan te maken (verwacht 403)
+POST {{baseUrl}}/incidents
+Authorization: Bearer {{clientAToken}}
+Content-Type: application/json
+
+{
+  "badgeownerId": {{longBadgeId}},
+  "reason": "Client mag geen incidenten aanmaken"
+}
+
+### Security probeert incidentstatus af te handelen (verwacht 403)
+PATCH {{baseUrl}}/incidents/{{newIncidentId}}
+Authorization: Bearer {{securityToken}}
+Content-Type: application/json
+
+{
+  "status": "afgehandeld"
+}
+
+### NOC handelt het incident af (verwacht 200)
+PATCH {{baseUrl}}/incidents/{{newIncidentId}}
+Authorization: Bearer {{nocToken}}
+Content-Type: application/json
+
+{
+  "status": "afgehandeld"
+}
+
+### 7. Opschonen testdata (NOC / Superadmin)
+
+### NOC verwijdert de aangemaakte test-badgeowners (verwacht 204)
+DELETE {{baseUrl}}/badgeowners/{{longBadgeId}}
+Authorization: Bearer {{nocToken}}
+
+###
+DELETE {{baseUrl}}/badgeowners/{{tempBadgeId}}
+Authorization: Bearer {{nocToken}}
+
+###
+DELETE {{baseUrl}}/badgeowners/{{spoofBadgeId}}
+Authorization: Bearer {{nocToken}}
