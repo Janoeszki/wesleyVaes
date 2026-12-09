@@ -31,7 +31,7 @@ import { LocationStore } from '../../services/location-store';
       <div class="card list-card">
         <h2>Overzicht</h2>
         <div class="table-wrap">
-          <table>
+          <table class="responsive-table">
             <thead>
               <tr>
                 <th>E-mailadres</th>
@@ -43,16 +43,16 @@ import { LocationStore } from '../../services/location-store';
             <tbody>
               @for (client of clientStore.clients(); track client.id) {
                 <tr>
-                  <td>{{ client.email }}</td>
-                  <td>{{ client.company_name ?? '-' }}</td>
-                  <td>
+                  <td data-label="E-mailadres">{{ client.email }}</td>
+                  <td data-label="Company">{{ client.company_name ?? '-' }}</td>
+                  <td data-label="Actief">
                     @if (client.is_active === 1) {
                       <span class="status-actief">Ja</span>
                     } @else {
                       <span class="status-ingetrokken">Nee</span>
                     }
                   </td>
-                  <td>
+                  <td data-label="Actie">
                     @if (client.is_active === 1) {
                       <button
                         type="button"

@@ -47,7 +47,7 @@ import { IncidentStore } from '../../services/incident-store';
         </div>
 
         <div class="table-wrap">
-          <table>
+          <table class="responsive-table">
             <thead>
               <tr>
                 <th>Tijdstip</th>
@@ -64,16 +64,20 @@ import { IncidentStore } from '../../services/incident-store';
             <tbody>
               @for (inc of incidentStore.incidents(); track inc.id) {
                 <tr>
-                  <td class="tabular-nums">{{ inc.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
-                  <td>
+                  <td data-label="Tijdstip" class="tabular-nums col-nowrap">
+                    {{ inc.created_at | date: 'dd/MM/yyyy HH:mm' }}
+                  </td>
+                  <td data-label="Badgeowner">
                     <a [routerLink]="['/badgeowners', inc.badgeowner_id]">
                       {{ inc.first_name }} {{ inc.last_name }}
                     </a>
                   </td>
-                  <td class="tabular-nums">{{ inc.badge_number }}</td>
-                  <td>{{ inc.reason }}</td>
-                  <td>{{ inc.reported_by_email }}</td>
-                  <td>
+                  <td data-label="Badgenummer" class="tabular-nums col-nowrap">
+                    {{ inc.badge_number }}
+                  </td>
+                  <td data-label="Reden" class="cell-stack">{{ inc.reason }}</td>
+                  <td data-label="Gemeld door">{{ inc.reported_by_email }}</td>
+                  <td data-label="Status" class="col-nowrap">
                     @if (inc.status === 'open') {
                       <span class="status-geblokkeerd">Open</span>
                     } @else {
@@ -81,7 +85,7 @@ import { IncidentStore } from '../../services/incident-store';
                     }
                   </td>
                   @if (auth.canResolveIncidents()) {
-                    <td>
+                    <td data-label="Actie" class="col-nowrap">
                       @if (inc.status === 'open') {
                         <button
                           type="button"
@@ -188,6 +192,12 @@ import { IncidentStore } from '../../services/incident-store';
       text-align: center;
       color: var(--color-muted);
       padding: 1.25rem;
+    }
+
+    @media (min-width: 769px) {
+      .col-nowrap {
+        white-space: nowrap;
+      }
     }
   `,
 })

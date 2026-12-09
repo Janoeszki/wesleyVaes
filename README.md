@@ -1,7 +1,33 @@
 # Stappenplan opstart API & Angular-app
-## Opstart API
+## Opstartinstructies
+### 1. Backend starten (`../api`)
 
-## Opstart Angular-app
+Zorg dat MySQL actief is en de databank `badgemanagement_api` aangemaakt is volgens `../api/database.sql`:
+
+```powershell
+cd ..\api
+npm install
+npm run seed
+npm start
+```
+
+De API draait nu op `http://localhost:3000`.
+
+### 2. Frontend starten (`toegangsbadgemanagement_datacenter`)
+
+```powershell
+cd ..\toegangsbadgemanagement_datacenter
+npm install
+ng serve
+```
+
+Open daarna `http://localhost:4200` in de browser.
+
+### Productiebuild controleren
+
+```powershell
+ng build
+```
 
 # Logingegevens Superadmin & Client
 * Superadmin
@@ -557,7 +583,8 @@ welke AI-tools je gebruikte, je drie belangrijkste prompts en minstens twee plaa
         Gebruik een harmonieus kleurenpatroon via: https://coolors.co/
 ```
 ## Handmatige code-wijziging (aanpassing of verbetering)
-minstens twee plaatsen waar je de code van de AI zelf hebt aangepast of verbeterd, met de reden waarom
+minstens twee plaatsen waar je de code van de AI zelf hebt aangepast of verbeterd, met de reden waarom:
+
 * Creatie van badge_number was een pure string, om badges te beveiligen én uniek te maken veranderde ik deze naar een unieke sleutel
 
-* 
+* Alias toevoegen bij inloggen profiel

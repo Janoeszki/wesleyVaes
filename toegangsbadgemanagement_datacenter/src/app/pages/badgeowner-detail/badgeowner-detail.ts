@@ -86,7 +86,7 @@ import { IncidentStore } from '../../services/incident-store';
 
               @if (auth.canChangeStatus()) {
                 <div class="status-controls">
-                  <select [value]="selectedStatus()" (change)="onStatusChange($event)">
+                  <select aria-label="Badgestatus" [value]="selectedStatus()" (change)="onStatusChange($event)">
                     <option value="actief">Actief</option>
                     <option value="geblokkeerd">Geblokkeerd</option>
                     <option value="ingetrokken">Ingetrokken</option>
@@ -173,6 +173,7 @@ import { IncidentStore } from '../../services/incident-store';
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
+      flex-wrap: wrap;
       gap: 1rem;
       margin-bottom: 1rem;
       padding-bottom: 0.75rem;
@@ -191,7 +192,7 @@ import { IncidentStore } from '../../services/incident-store';
 
     .detail-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
       gap: 0.85rem;
       margin: 0 0 1.25rem;
     }
@@ -206,6 +207,7 @@ import { IncidentStore } from '../../services/incident-store';
 
     .detail-grid dd {
       margin: 0.2rem 0 0;
+      overflow-wrap: anywhere;
     }
 
     .manage-bar {
@@ -231,6 +233,30 @@ import { IncidentStore } from '../../services/incident-store';
 
     .incident-card {
       margin-top: 1.25rem;
+    }
+
+    @media (max-width: 640px) {
+      .manage-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .manage-bar > button {
+        width: 100%;
+      }
+
+      .status-controls {
+        flex-wrap: wrap;
+        width: 100%;
+      }
+
+      .status-controls select {
+        flex: 1 1 150px;
+      }
+
+      .status-controls button {
+        flex: 1 1 140px;
+      }
     }
   `,
 })

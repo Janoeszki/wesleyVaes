@@ -19,7 +19,7 @@ import { StatusLabel } from '../status-label/status-label';
     </div>
 
     <div class="table-wrap">
-      <table>
+      <table class="responsive-table">
         <thead>
           <tr>
             <th>Naam</th>
@@ -36,24 +36,24 @@ import { StatusLabel } from '../status-label/status-label';
         <tbody>
           @for (b of store.badgeowners(); track b.id) {
             <tr>
-              <td>{{ b.first_name }} {{ b.last_name }}</td>
+              <td data-label="Naam">{{ b.first_name }} {{ b.last_name }}</td>
               @if (auth.role() !== 'client') {
-                <td>{{ b.company_name ?? '-' }}</td>
+                <td data-label="Company">{{ b.company_name ?? '-' }}</td>
               }
-              <td class="tabular-nums">{{ b.badge_number }}</td>
-              <td>{{ b.badge_type }}</td>
-              <td class="tabular-nums">
+              <td data-label="Badgenummer" class="tabular-nums">{{ b.badge_number }}</td>
+              <td data-label="Type">{{ b.badge_type }}</td>
+              <td data-label="Geldig tot" class="tabular-nums">
                 @if (b.valid_until) {
                   {{ b.valid_until | date: 'dd/MM/yyyy HH:mm' }}
                 } @else {
                   Onbeperkt
                 }
               </td>
-              <td>
+              <td data-label="Status">
                 <app-status-label [status]="b.status" [isValid]="b.is_valid" />
               </td>
-              <td>
-                <a [routerLink]="['/badgeowners', b.id]">Details</a>
+              <td data-label="Actie">
+                <a [routerLink]="['/badgeowners', b.id]" class="action-link">Details</a>
               </td>
             </tr>
           } @empty {
@@ -71,7 +71,7 @@ import { StatusLabel } from '../status-label/status-label';
     .summary-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 1.25rem;
+      gap: 0.5rem 1.25rem;
       margin-bottom: 0.75rem;
       font-size: 0.875rem;
       color: var(--color-muted);
@@ -79,6 +79,12 @@ import { StatusLabel } from '../status-label/status-label';
 
     .summary-item strong {
       color: var(--color-navy);
+    }
+
+    .action-link {
+      font-weight: 600;
+      padding: 0.25rem 0;
+      display: inline-block;
     }
 
     .empty-cell {

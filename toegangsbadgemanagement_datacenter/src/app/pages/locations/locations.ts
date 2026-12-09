@@ -32,7 +32,7 @@ import { LocationStore } from '../../services/location-store';
         <div class="card">
           <h2>Companies</h2>
           <div class="table-wrap">
-            <table>
+            <table class="responsive-table">
               <thead>
                 <tr>
                   <th>Naam</th>
@@ -45,10 +45,10 @@ import { LocationStore } from '../../services/location-store';
               <tbody>
                 @for (company of locationStore.companies(); track company.id) {
                   <tr>
-                    <td>{{ company.name }}</td>
-                    <td class="tabular-nums">{{ company.vat_number || '-' }}</td>
+                    <td data-label="Naam">{{ company.name }}</td>
+                    <td data-label="BTW-nummer" class="tabular-nums">{{ company.vat_number || '-' }}</td>
                     @if (auth.canManageLocations()) {
-                      <td>
+                      <td data-label="Actie">
                         <button
                           type="button"
                           class="btn-danger"
@@ -103,7 +103,7 @@ import { LocationStore } from '../../services/location-store';
         <div class="card">
           <h2>Datacenters</h2>
           <div class="table-wrap">
-            <table>
+            <table class="responsive-table">
               <thead>
                 <tr>
                   <th>Naam</th>
@@ -116,10 +116,10 @@ import { LocationStore } from '../../services/location-store';
               <tbody>
                 @for (dc of locationStore.datacenters(); track dc.id) {
                   <tr>
-                    <td>{{ dc.name }}</td>
-                    <td>{{ dc.address }}</td>
+                    <td data-label="Naam">{{ dc.name }}</td>
+                    <td data-label="Adres" class="cell-stack">{{ dc.address }}</td>
                     @if (auth.canManageLocations()) {
-                      <td>
+                      <td data-label="Actie">
                         <button
                           type="button"
                           class="btn-danger"
@@ -179,7 +179,7 @@ import { LocationStore } from '../../services/location-store';
         <div class="card">
           <h2>Zalen</h2>
           <div class="table-wrap">
-            <table>
+            <table class="responsive-table">
               <thead>
                 <tr>
                   <th>Zaal</th>
@@ -192,10 +192,10 @@ import { LocationStore } from '../../services/location-store';
               <tbody>
                 @for (hall of locationStore.halls(); track hall.id) {
                   <tr>
-                    <td>{{ hall.name }}</td>
-                    <td>{{ hall.datacenter_name ?? '-' }}</td>
+                    <td data-label="Zaal">{{ hall.name }}</td>
+                    <td data-label="Datacenter">{{ hall.datacenter_name ?? '-' }}</td>
                     @if (auth.canManageLocations()) {
-                      <td>
+                      <td data-label="Actie">
                         <button
                           type="button"
                           class="btn-danger"
@@ -260,7 +260,7 @@ import { LocationStore } from '../../services/location-store';
         <div class="card">
           <h2>Serverruimtes</h2>
           <div class="table-wrap">
-            <table>
+            <table class="responsive-table">
               <thead>
                 <tr>
                   <th>Serverruimte</th>
@@ -275,12 +275,12 @@ import { LocationStore } from '../../services/location-store';
               <tbody>
                 @for (room of locationStore.serverRooms(); track room.id) {
                   <tr>
-                    <td>{{ room.name }}</td>
-                    <td>{{ room.datacenter_name ?? '-' }}</td>
-                    <td>{{ room.hall_name ?? '-' }}</td>
-                    <td>{{ room.company_name ?? '-' }}</td>
+                    <td data-label="Serverruimte">{{ room.name }}</td>
+                    <td data-label="Datacenter">{{ room.datacenter_name ?? '-' }}</td>
+                    <td data-label="Zaal">{{ room.hall_name ?? '-' }}</td>
+                    <td data-label="Company">{{ room.company_name ?? '-' }}</td>
                     @if (auth.canManageLocations()) {
-                      <td>
+                      <td data-label="Actie">
                         <button
                           type="button"
                           class="btn-danger"
