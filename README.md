@@ -41,13 +41,80 @@ ng build
 # Tabel Endpoints
 een tabel met je endpoints: methode, URL, wat er in de body zit en welke statuscodes je terugstuurt
 
+Ran list workspace files
+Ran list top-level directories
+Ran list api directory files
+Analyzed server.js:L1-39
+Analyzed auth.js:L1-93
+Analyzed errorHandler.js:L1-24
+Analyzed validation.js:L1-120
+Analyzed auth.js:L1-217
+Analyzed companies.js:L1-135
+Analyzed locations.js:L1-336
+Analyzed clients.js:L1-158
+Analyzed badgeowners.js:L1-703
+Analyzed incidents.js:L1-94
+Analyzed database.sql:L1-126
+Analyzed openapi.yaml:L1-100
+
+| Methode | URL | Request body | Statuscodes |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/login` | `{ email, password }` | `200`, `400`, `401`, `500` |
+| `POST` | `/login-cookie` | `{ email, password }` | `200`, `400`, `401`, `500` |
+| `POST` | `/logout` | Geen | `204` |
+| `GET` | `/me` | Geen | `200`, `401`, `500` |
+| `PATCH` | `/me` | `{ first_name?, last_name?, phone?, email? }` (minstens 1 veld) | `200`, `400`, `401`, `403`, `404`, `409`, `500` |
+| `PATCH` | `/me/password` | `{ currentPassword, newPassword }` | `204`, `400`, `401`, `500` |
+| `GET` | `/companies` | Geen | `200`, `401`, `403`, `500` |
+| `GET` | `/companies/:id` | Geen | `200`, `400`, `401`, `403`, `404`, `500` |
+| `POST` | `/companies` | `{ name, vat_number? }` | `201`, `400`, `401`, `403`, `409`, `500` |
+| `PUT` | `/companies/:id` | `{ name, vat_number? }` | `200`, `400`, `401`, `403`, `404`, `409`, `500` |
+| `DELETE` | `/companies/:id` | Geen | `204`, `400`, `401`, `403`, `404`, `409`, `500` |
+| `GET` | `/datacenters` | Geen | `200`, `401`, `403`, `500` |
+| `POST` | `/datacenters` | `{ name, address }` | `201`, `400`, `401`, `403`, `409`, `500` |
+| `PUT` | `/datacenters/:id` | `{ name, address }` | `200`, `400`, `401`, `403`, `404`, `409`, `500` |
+| `DELETE` | `/datacenters/:id` | Geen | `204`, `400`, `401`, `403`, `404`, `409`, `500` |
+| `GET` | `/halls` (`?datacenterId=`) | Geen | `200`, `400`, `401`, `403`, `500` |
+| `POST` | `/halls` | `{ datacenterId (of datacenter_id), name }` | `201`, `400`, `401`, `403`, `409`, `500` |
+| `PUT` | `/halls/:id` | `{ datacenterId (of datacenter_id), name }` | `200`, `400`, `401`, `403`, `404`, `409`, `500` |
+| `DELETE` | `/halls/:id` | Geen | `204`, `400`, `401`, `403`, `404`, `409`, `500` |
+| `GET` | `/server-rooms` (`?companyId=&hallId=`) | Geen | `200`, `400`, `401`, `403`, `500` |
+| `POST` | `/server-rooms` | `{ hallId (of hall_id), companyId (of company_id), name }` | `201`, `400`, `401`, `403`, `409`, `500` |
+| `PUT` | `/server-rooms/:id` | `{ hallId (of hall_id), companyId (of company_id), name }` | `200`, `400`, `401`, `403`, `404`, `409`, `500` |
+| `DELETE` | `/server-rooms/:id` | Geen | `204`, `400`, `401`, `403`, `404`, `500` |
+| `GET` | `/clients` | Geen | `200`, `401`, `403`, `500` |
+| `GET` | `/clients/:id` | Geen | `200`, `400`, `401`, `403`, `404`, `500` |
+| `POST` | `/clients` | `{ email, password, companyId (of company_id) }` | `201`, `400`, `401`, `403`, `409`, `500` |
+| `PUT` | `/clients/:id` | `{ email?, companyId? (of company_id?), is_active? }` | `200`, `400`, `401`, `403`, `404`, `409`, `500` |
+| `DELETE` | `/clients/:id` | Geen | `204`, `400`, `401`, `403`, `404`, `500` |
+| `GET` | `/badgeowners` (`?companyId=&status=&type=&search=`) | Geen | `200`, `400`, `401`, `403`, `500` |
+| `GET` | `/badgeowners/:id` | Geen | `200`, `400`, `401`, `403`, `404`, `500` |
+| `POST` | `/badgeowners` | `{ first_name, last_name, email, phone?, badge_type, valid_from?, valid_until?, initialPassword, companyId? }` | `201`, `400`, `401`, `403`, `409`, `500` |
+| `PUT` | `/badgeowners/:id` | `{ first_name?, last_name?, email?, phone?, badge_type?, valid_from?, valid_until?, status?, companyId? }` | `200`, `400`, `401`, `403`, `404`, `409`, `500` |
+| `PATCH` | `/badgeowners/:id/status` | `{ status }` (`actief`, `geblokkeerd` of `ingetrokken`) | `200`, `400`, `401`, `403`, `404`, `500` |
+| `DELETE` | `/badgeowners/:id` | Geen | `204`, `400`, `401`, `403`, `404`, `500` |
+| `GET` | `/badgeowners/:id/access` | Geen | `200`, `400`, `401`, `403`, `404`, `500` |
+| `PUT` | `/badgeowners/:id/access` | `{ serverRoomIds: number[] }` | `200`, `400`, `401`, `403`, `404`, `500` |
+| `GET` | `/access-check` (`?badgeNumber=&serverRoomId=`) | Geen | `200`, `400`, `401`, `403`, `500` |
+| `GET` | `/incidents` (`?status=`) | Geen | `200`, `400`, `401`, `403`, `500` |
+| `POST` | `/incidents` | `{ badgeownerId, reason }` | `201`, `400`, `401`, `403`, `404`, `500` |
+| `PATCH` | `/incidents/:id` | `{ status }` (`open` of `afgehandeld`) | `200`, `400`, `401`, `403`, `404`, `500` |
+
+**Opmerkingen**
+* Velden met `?` zijn optioneel. Bij `POST /badgeowners` is `companyId` verplicht voor `superadmin` en `noc_admin` (genegeerd voor `client`), en is `valid_until` verplicht wanneer `badge_type` gelijk is aan `tijdelijk`.
+* `409` komt via [errorHandler.js](./api/middleware/errorHandler.js) bij unieke constraints (`ER_DUP_ENTRY`) of wanneer een record nog gekoppeld is (`ER_ROW_IS_REFERENCED_2`).
+* Onbekende routes geven altijd `404` terug via de catch-all in [server.js](./api/server.js#L30-L32).
+
 # AI-logboek
 welke AI-tools je gebruikte, je drie belangrijkste prompts en minstens twee plaatsen waar je de code van de AI zelf hebt aangepast of verbeterd, met de reden waarom
 
 ## AI-tools
-- Google Gemini's Antigravity
-- VS Code built in Cline Agent
-- Dia webbrowser, chatfunctie
+* Google Gemini's Antigravity
+* Google Gemini desktopapplicatie
+* Claude Desktopapplicatie
+* VS Code built in Cline Agent
+* Dia webbrowser, chatfunctie
+
 ## Drie belangrijkste prompts
 * Prompt 1: API setup
 ```
@@ -582,9 +649,18 @@ welke AI-tools je gebruikte, je drie belangrijkste prompts en minstens twee plaa
         In deze stijl uitwerken: https://www.securitas.be/
         Gebruik een harmonieus kleurenpatroon via: https://coolors.co/
 ```
+
+* Prompt 3: Audit codebase
+```
+READ ONLY. REACT IN THIS CHAT.
+Check this codebase against the modern webapplication design for Angular 22 and propose changes
+Check if API is secure
+```
+
 ## Handmatige code-wijziging (aanpassing of verbetering)
 minstens twee plaatsen waar je de code van de AI zelf hebt aangepast of verbeterd, met de reden waarom:
 
 * Creatie van badge_number was een pure string, om badges te beveiligen én uniek te maken veranderde ik deze naar een unieke sleutel
+
 
 * Alias toevoegen bij inloggen profiel
