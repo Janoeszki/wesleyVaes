@@ -17,7 +17,7 @@ if (process.env.CORS_ORIGIN) {
 }
 app.use(express.json());
 app.use(cookieParser());
-// Absoluut pad zodat static files ook werken buiten de map api/
+// Absolute path so static files still resolve when started outside api/
 app.use(express.static(path.join(import.meta.dirname, 'public')));
 
 app.use(authRoutes);
