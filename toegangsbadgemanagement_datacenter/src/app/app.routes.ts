@@ -23,7 +23,7 @@ export const routes: Routes = [
     canActivate: [roleGuard('noc_admin', 'security', 'client')],
   },
   {
-    // Moet voor badgeowners/:id staan zodat 'new' niet als id wordt gelezen
+    // Must come before badgeowners/:id so 'new' is not matched as an id
     path: 'badgeowners/new',
     component: BadgeownerNew,
     canActivate: [roleGuard('noc_admin', 'client')],
