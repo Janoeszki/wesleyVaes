@@ -9,12 +9,11 @@ Wie bedacht de term REST, in welk document en in welk jaar? Kies drie van de arc
 Eigen mening: zou je voor dit project ook GraphQL overwegen? Waarom wel of niet?
 
 Antwoord1:
-De term REST werd bedacht door 
+De term REST werd bedacht door Fielding, Roy Thomas in zijn Thesis 'Architectural styles and the design of network -based software architectures'. De thesis werd in 2000 gepubliceerd.
 
 Bron:
 - https://readme.com/resources/the-history-of-rest-apis
-- https://www.proquest.com/openview/fc2d064044b971dda476dfb429a2b344/1?pq-origsite=gscholar&cbl=18750
-- Richardson, L., Amundsen, M., & Ruby, S. (2000). RESTful web APIs: Services for a changing world. “O’Reilly Media, Inc.” https://www.proquest.com/openview/fc2d064044b971dda476dfb429a2b344/1?pq-origsite=gscholar&cbl=18750
+- Fielding, R. T. (2000). Architectural styles and the design of network -based software architectures - Clarivate. Geraadpleegd op 9 december 2026, van https://www.proquest.com/openview/fc2d064044b971dda476dfb429a2b344/1?pq-origsite=gscholar&cbl=18750
 
 
 Vraag 2: methodes en statuscodes (feiten)
