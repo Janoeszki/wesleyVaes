@@ -19,7 +19,6 @@ interface BadgeownerFormModel {
   last_name: string;
   email: string;
   phone: string;
-  badge_number: string;
   badge_type: BadgeType;
   valid_from: string;
   valid_until: string;
@@ -101,15 +100,17 @@ interface BadgeownerFormModel {
       <div class="form-section">
         <h3 class="form-section-title">Badgeconfiguratie</h3>
         <div class="form-grid">
-          <div class="field-group">
-            <label>
-              Badgenummer
-              <input type="text" class="mono" [formField]="badgeForm.badge_number" />
-            </label>
-            @if (badgeForm.badge_number().touched() && badgeForm.badge_number().invalid()) {
-              @for (err of badgeForm.badge_number().errors(); track $index) {
-                <p class="error">{{ err.message }}</p>
-              }
+          <div class="field-group span-full">
+            <span class="readonly-label">Badgenummer</span>
+            @if (mode() === 'edit' && initial(); as badge) {
+              <p class="readonly-badge-row">
+                <span class="badge-code">{{ badge.badge_number }}</span>
+                <span class="muted">Automatisch gegenereerd, niet wijzigbaar</span>
+              </p>
+            } @else {
+              <p class="muted">
+                Wordt bij aanmaak automatisch als unieke UUID-sleutel gegenereerd door de server.
+              </p>
             }
           </div>
 
@@ -190,6 +191,21 @@ interface BadgeownerFormModel {
       </div>
     </form>
   `,
+  styles: `
+    .readonly-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--brand-obsidian);
+    }
+
+    .readonly-badge-row {
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+  `,
 })
 export class BadgeownerForm implements OnInit {
   private readonly auth = inject(Auth);
@@ -214,7 +230,6 @@ export class BadgeownerForm implements OnInit {
     required(f.last_name, { message: 'Achternaam is verplicht' });
     required(f.email, { message: 'E-mailadres is verplicht' });
     email(f.email, { message: 'Vul een geldig e-mailadres in' });
-    required(f.badge_number, { message: 'Badgenummer is verplicht' });
     required(f.badge_type, { message: 'Badgetype is verplicht' });
     required(f.valid_from, { message: 'Startdatum is verplicht' });
 
@@ -268,7 +283,6 @@ export class BadgeownerForm implements OnInit {
           last_name: badge.last_name,
           email: badge.email,
           phone: badge.phone ?? '',
-          badge_number: badge.badge_number,
           badge_type: badge.badge_type,
           valid_from: toInputDateTime(badge.valid_from),
           valid_until: toInputDateTime(badge.valid_until),
@@ -319,7 +333,6 @@ export class BadgeownerForm implements OnInit {
           last_name: values.last_name.trim(),
           email: values.email.trim(),
           phone: values.phone.trim() || null,
-          badge_number: values.badge_number.trim(),
           badge_type: values.badge_type,
           valid_from: validFromApi,
           valid_until: validUntilApi,
@@ -340,7 +353,6 @@ export class BadgeownerForm implements OnInit {
           last_name: values.last_name.trim(),
           email: values.email.trim(),
           phone: values.phone.trim() || null,
-          badge_number: values.badge_number.trim(),
           badge_type: values.badge_type,
           valid_from: validFromApi,
           valid_until: validUntilApi,
@@ -366,7 +378,6 @@ export class BadgeownerForm implements OnInit {
       last_name: '',
       email: '',
       phone: '',
-      badge_number: '',
       badge_type: 'langdurig',
       valid_from: toInputDateTime(new Date().toISOString()),
       valid_until: '',
