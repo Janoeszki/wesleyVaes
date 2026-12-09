@@ -426,7 +426,7 @@ GET {{baseUrl}}/clients
 Authorization: Bearer {{badgeownerToken}}
 
 ###
-GET {{baseUrl}}/access-check?badgeNumber=BADGE-1001&serverRoomId=1
+GET {{baseUrl}}/access-check?badgeNumber=550e8400-e29b-41d4-a716-446655440000&serverRoomId=1
 Authorization: Bearer {{badgeownerToken}}
 
 ###
@@ -452,13 +452,13 @@ Content-Type: application/json
   "last_name": "Janssens",
   "email": "sofie.janssens@cloudcore.be",
   "phone": "+32470998877",
-  "badge_number": "BADGE-2001",
   "badge_type": "langdurig",
   "initialPassword": "BadgeSofie123!"
 }
 
 ###
 @longBadgeId = {{createdLongBadgeowner.response.body.$.id}}
+@longBadgeNumber = {{createdLongBadgeowner.response.body.$.badge_number}}
 
 ### Scenario 3: ClientA maakt tijdelijke badgeowner zonder valid_until (verwacht 400)
 POST {{baseUrl}}/badgeowners
@@ -469,7 +469,6 @@ Content-Type: application/json
   "first_name": "Tom",
   "last_name": "Maes",
   "email": "tom.maes@cloudcore.be",
-  "badge_number": "BADGE-2002",
   "badge_type": "tijdelijk",
   "initialPassword": "BadgeTom123!"
 }
@@ -485,7 +484,6 @@ Content-Type: application/json
   "last_name": "Maes",
   "email": "tom.maes@cloudcore.be",
   "phone": "+32471223344",
-  "badge_number": "BADGE-2002",
   "badge_type": "tijdelijk",
   "valid_until": "2027-12-31T23:59:59Z",
   "initialPassword": "BadgeTom123!"
@@ -504,7 +502,6 @@ Content-Type: application/json
   "first_name": "Lucas",
   "last_name": "Vermeulen",
   "email": "lucas.vermeulen@cloudcore.be",
-  "badge_number": "BADGE-2003",
   "badge_type": "langdurig",
   "companyId": 2,
   "initialPassword": "BadgeLucas123!"
@@ -526,7 +523,6 @@ Content-Type: application/json
   "first_name": "Gehackt",
   "last_name": "Janssens",
   "email": "sofie.janssens@cloudcore.be",
-  "badge_number": "BADGE-2001",
   "badge_type": "langdurig",
   "status": "actief",
   "companyId": 2
@@ -541,7 +537,6 @@ Content-Type: application/json
   "first_name": "Sofie",
   "last_name": "Janssens-Update",
   "email": "sofie.janssens@cloudcore.be",
-  "badge_number": "BADGE-2001",
   "badge_type": "langdurig",
   "status": "actief",
   "companyId": 1
@@ -582,7 +577,6 @@ Content-Type: application/json
   "first_name": "Verboden",
   "last_name": "Badge",
   "email": "verboden@cloudcore.be",
-  "badge_number": "BADGE-9999",
   "badge_type": "langdurig",
   "companyId": 1,
   "initialPassword": "BadgePass123!"
@@ -598,7 +592,6 @@ Content-Type: application/json
   "last_name": "Janssens-Peeters",
   "email": "sofie.janssens@cloudcore.be",
   "phone": "+32470998877",
-  "badge_number": "BADGE-2001",
   "badge_type": "langdurig",
   "status": "actief",
   "companyId": 1
@@ -646,11 +639,11 @@ Content-Type: application/json
 }
 
 ### Access-check als security voor geldige badge met toegang (verwacht 200, allowed: true)
-GET {{baseUrl}}/access-check?badgeNumber=BADGE-2001&serverRoomId=1
+GET {{baseUrl}}/access-check?badgeNumber={{longBadgeNumber}}&serverRoomId=1
 Authorization: Bearer {{securityToken}}
 
 ### Access-check als security voor lokaal zonder toegang (verwacht 200, allowed: false, reason: "geen toegang tot dit lokaal")
-GET {{baseUrl}}/access-check?badgeNumber=BADGE-2001&serverRoomId=4
+GET {{baseUrl}}/access-check?badgeNumber={{longBadgeNumber}}&serverRoomId=4
 Authorization: Bearer {{securityToken}}
 
 ### Access-check voor onbekende badge (verwacht 200, allowed: false, reason: "onbekende badge")
@@ -667,7 +660,7 @@ Content-Type: application/json
 }
 
 ### Scenario 8: Access-check na blokkeren (verwacht 200, allowed: false, reason: "badge geblokkeerd")
-GET {{baseUrl}}/access-check?badgeNumber=BADGE-2001&serverRoomId=1
+GET {{baseUrl}}/access-check?badgeNumber={{longBadgeNumber}}&serverRoomId=1
 Authorization: Bearer {{securityToken}}
 
 ### NOC activeert de badge terug (verwacht 200)
@@ -680,7 +673,7 @@ Content-Type: application/json
 }
 
 ### Matrix: ClientA probeert access-check uit te voeren (verwacht 403)
-GET {{baseUrl}}/access-check?badgeNumber=BADGE-2001&serverRoomId=1
+GET {{baseUrl}}/access-check?badgeNumber={{longBadgeNumber}}&serverRoomId=1
 Authorization: Bearer {{clientAToken}}
 
 ### 6. Incidentmeldingen (Matrix Security en NOC)
