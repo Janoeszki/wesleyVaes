@@ -49,6 +49,7 @@ function mapBadgeowner(row) {
   };
 }
 
+// Loads one badgeowner optionally scoped to a company, returning null if not found.
 async function findBadgeownerById(db, id, scopeCompanyId = null) {
   let sql = `${BADGEOWNER_SELECT} WHERE b.id = ?`;
   const params = [id];
@@ -62,8 +63,8 @@ async function findBadgeownerById(db, id, scopeCompanyId = null) {
   return rows[0] ? mapBadgeowner(rows[0]) : null;
 }
 
-// Genereert server-side een unieke UUID v4 en herprobeert bij een uitzonderlijke UNIQUE-botsing.
-// Gooit elke andere databankfout meteen door.
+// Generates a server-side UUID v4 and retries up to 5 times on a rare UNIQUE collision.
+// Rethrows any other database error immediately.
 async function insertBadgeownerWithUniqueKey(connection, paramsBeforeBadge, paramsAfterBadge) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const badgeNumber = randomUUID();
@@ -97,7 +98,7 @@ router.get(
     const params = [];
 
     if (scopeCompanyId !== null) {
-      // Negeer ?companyId= voor clients zodat eigen bedrijfsisolatie nooit te omzeilen is
+      // Ignore ?companyId= for clients so company isolation cannot be bypassed
       conditions.push('b.company_id = ?');
       params.push(scopeCompanyId);
     } else if (req.query.companyId !== undefined && req.query.companyId !== '') {
@@ -163,6 +164,7 @@ router.get(
   }
 );
 
+// Creates the login account and badgeowner record in one transaction with a server-generated UUID badge number.
 router.post(
   '/badgeowners',
   auth,
@@ -184,7 +186,7 @@ router.post(
     let targetCompanyId;
 
     if (scopeCompanyId !== null) {
-      // Negeer companyId uit de body zodat een client enkel voor het eigen bedrijf badges maakt
+      // Ignore body companyId so a client can only create badges for its own company
       targetCompanyId = scopeCompanyId;
     } else {
       targetCompanyId = parsePositiveInt(companyId);
@@ -197,16 +199,16 @@ router.post(
       }
     }
 
-    if (!isNonEmptyString(first_name, 100)) {   // VARCHAR(100) limiet in badgeowners
+    if (!isNonEmptyString(first_name, 100)) {   // VARCHAR(100) limit in badgeowners
       return res.status(400).json({ error: 'Voornaam is verplicht en maximaal 100 tekens' });
     }
-    if (!isNonEmptyString(last_name, 100)) {   // VARCHAR(100) limiet in badgeowners
+    if (!isNonEmptyString(last_name, 100)) {   // VARCHAR(100) limit in badgeowners
       return res.status(400).json({ error: 'Achternaam is verplicht en maximaal 100 tekens' });
     }
     if (!isValidEmail(email)) {
       return res.status(400).json({ error: 'Ongeldig e-mailadres' });
     }
-    if (phone !== undefined && phone !== null && phone !== '' && !isNonEmptyString(phone, 30)) {   // VARCHAR(30) limiet
+    if (phone !== undefined && phone !== null && phone !== '' && !isNonEmptyString(phone, 30)) {   // VARCHAR(30) limit
       return res.status(400).json({ error: 'Telefoonnummer mag maximaal 30 tekens zijn' });
     }
     if (!VALID_TYPES.includes(badge_type)) {
@@ -253,7 +255,7 @@ router.post(
     try {
       await connection.beginTransaction();
 
-      // Maak eerst het loginaccount zodat user_id meteen aan badgeowners gekoppeld kan worden
+      // Create the login account first so user_id can be linked on badgeowners
       const [userResult] = await connection.query(
         "INSERT INTO users (email, password_hash, role, company_id) VALUES (?, ?, 'badgeowner', NULL)",
         [cleanEmail, passwordHash]
@@ -290,6 +292,7 @@ router.post(
   }
 );
 
+// Updates editable badgeowner fields and syncs users.email in one transaction; badge_number stays immutable.
 router.put(
   '/badgeowners/:id',
   auth,
@@ -434,7 +437,7 @@ router.put(
         return res.status(400).json({ error: 'valid_until moet na valid_from liggen' });
       }
 
-      // badge_number blijft bewust buiten de UPDATE zodat een uitgegeven sleutel niet overschrijfbaar is
+      // Keep badge_number out of UPDATE so an issued key cannot be overwritten
       await connection.query(
         `UPDATE badgeowners
          SET company_id = ?, first_name = ?, last_name = ?, email = ?, phone = ?,
@@ -502,6 +505,7 @@ router.patch(
   }
 );
 
+// Deletes the badgeowner and its linked badgeowner login account in one transaction.
 router.delete(
   '/badgeowners/:id',
   auth,
@@ -528,7 +532,7 @@ router.delete(
 
       await connection.query('DELETE FROM badgeowners WHERE id = ?', [id]);
 
-      // Verwijder het gekoppelde loginaccount nadat de badgeowner zelf weg is
+      // Remove the linked login account after the badgeowner row is deleted
       if (existing.user_id !== null) {
         await connection.query(
           "DELETE FROM users WHERE id = ? AND role = 'badgeowner'",
@@ -547,7 +551,7 @@ router.delete(
   }
 );
 
-// ---------- Toegangsrechten ----------
+// ---------- Access rights ----------
 
 router.get(
   '/badgeowners/:id/access',
@@ -569,6 +573,7 @@ router.get(
   }
 );
 
+// Replaces all room assignments atomically after verifying every room belongs to the badgeowner's company.
 router.put(
   '/badgeowners/:id/access',
   auth,
@@ -649,8 +654,9 @@ router.put(
   }
 );
 
-// ---------- Access-check ----------
+// ---------- Access check ----------
 
+// Access check: always returns HTTP 200 with { allowed, reason } for gate verification.
 router.get(
   '/access-check',
   auth,
