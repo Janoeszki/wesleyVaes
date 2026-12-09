@@ -96,6 +96,12 @@ import { Auth } from '../../services/auth';
     .actions {
       margin-top: 0.5rem;
     }
+
+    @media (max-width: 480px) {
+      .login-wrapper {
+        padding-top: 1rem;
+      }
+    }
   `,
 })
 export class Login {
