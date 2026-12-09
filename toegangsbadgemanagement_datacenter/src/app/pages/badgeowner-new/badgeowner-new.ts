@@ -21,7 +21,7 @@ import { Badgeowner } from '../../models/badgeowner';
           <p class="page-eyebrow">Toegangsbeheer</p>
           <h1>Nieuwe badgeowner</h1>
           <p class="page-subtitle">
-            Registreer een medewerker of bezoeker en ken meteen een badgenummer toe.
+            Registreer een medewerker of bezoeker. Een uniek badgenummer wordt automatisch gegenereerd.
           </p>
         </div>
       </div>

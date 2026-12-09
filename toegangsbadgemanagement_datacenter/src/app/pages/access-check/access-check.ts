@@ -43,7 +43,7 @@ interface CheckHistoryEntry {
                 <input
                   type="text"
                   class="mono"
-                  placeholder="bv. BADGE-1001"
+                  placeholder="bv. 550e8400-e29b-41d4-a716-446655440000"
                   [formField]="checkForm.badgeNumber"
                 />
               </label>
