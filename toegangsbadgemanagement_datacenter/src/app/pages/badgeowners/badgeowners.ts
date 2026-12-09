@@ -143,6 +143,7 @@ export class Badgeowners implements OnInit {
   errorMessage = signal('');
   sessionExpired = signal(false);
 
+  // Skips loading companies for clients because their list is always scoped to their own company.
   async ngOnInit(): Promise<void> {
     this.errorMessage.set('');
     this.sessionExpired.set(false);

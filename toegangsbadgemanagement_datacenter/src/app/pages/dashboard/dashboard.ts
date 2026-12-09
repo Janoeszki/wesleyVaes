@@ -435,13 +435,14 @@ export class Dashboard implements OnInit {
     this.incidentStore
       .incidents()
       .filter((i) => i.status === 'open')
-      .slice(0, 4),
+      .slice(0, 4),   // preview at most 4 open incidents
   );
 
   activeClientsCount = computed(
     () => this.clientStore.clients().filter((c) => c.is_active === 1).length,
   );
 
+  // Loads only stores permitted for the current role via Promise.allSettled so one failed request does not block other widgets.
   async ngOnInit(): Promise<void> {
     const tasks: Promise<unknown>[] = [];
 
