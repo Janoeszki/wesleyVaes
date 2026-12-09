@@ -16,6 +16,7 @@ const INCIDENT_SELECT = `
   JOIN users u ON u.id = ir.reported_by
 `;
 
+// Returns the incident with joined badgeowner and reporter details, or null if not found.
 async function findIncidentById(id) {
   const [rows] = await pool.query(`${INCIDENT_SELECT} WHERE ir.id = ?`, [id]);
   return rows[0] ?? null;
@@ -47,7 +48,7 @@ router.post('/', auth, requireRole('superadmin', 'noc_admin', 'security'), async
   if (!parsedBadgeownerId) {
     return res.status(400).json({ error: 'Ongeldige badgeownerId' });
   }
-  if (!isNonEmptyString(reason, 500)) {   // VARCHAR(500) limiet in incident_reports
+  if (!isNonEmptyString(reason, 500)) {   // VARCHAR(500) limit in incident_reports
     return res.status(400).json({ error: 'Reden is verplicht en maximaal 500 tekens' });
   }
 

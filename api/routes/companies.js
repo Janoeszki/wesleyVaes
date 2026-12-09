@@ -5,6 +5,7 @@ import { parsePositiveInt, isNonEmptyString } from '../utils/validation.js';
 
 const router = express.Router();
 
+// Trims an optional VAT number and returns { valid, value }, using null for empty input.
 function normalizeVatNumber(value) {
   if (value === undefined || value === null) {
     return { valid: true, value: null };
@@ -16,7 +17,7 @@ function normalizeVatNumber(value) {
   if (trimmed.length === 0) {
     return { valid: true, value: null };
   }
-  if (trimmed.length > 50) {   // overeenkomstig VARCHAR(50) in companies
+  if (trimmed.length > 50) {   // matches VARCHAR(50) in companies
     return { valid: false, value: null };
   }
   return { valid: true, value: trimmed };
@@ -46,7 +47,7 @@ router.get('/:id', auth, requireRole('superadmin', 'noc_admin', 'security', 'cli
   }
 
   const scopeId = companyScope(req);
-  // 404 in plaats van 403 voorkomt dat een client het bestaan van andere bedrijven afleidt
+  // Return 404 instead of 403 so a client cannot infer whether other companies exist
   if (scopeId !== null && id !== scopeId) {
     return res.status(404).json({ error: 'Bedrijf niet gevonden' });
   }
@@ -65,7 +66,7 @@ router.get('/:id', auth, requireRole('superadmin', 'noc_admin', 'security', 'cli
 router.post('/', auth, requireRole('superadmin'), async (req, res) => {
   const { name, vat_number } = req.body ?? {};
 
-  if (!isNonEmptyString(name, 255)) {   // overeenkomstig VARCHAR(255) in companies
+  if (!isNonEmptyString(name, 255)) {   // matches VARCHAR(255) in companies
     return res.status(400).json({ error: 'Naam is verplicht en maximaal 255 tekens' });
   }
 
