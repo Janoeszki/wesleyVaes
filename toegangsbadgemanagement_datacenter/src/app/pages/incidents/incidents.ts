@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormField, form, maxLength, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { UiIcon } from '../../components/ui-icon/ui-icon';
 import { IncidentStatus } from '../../models/incident';
 import { ApiError } from '../../services/api';
 import { Auth } from '../../services/auth';
@@ -10,15 +11,50 @@ import { IncidentStore } from '../../services/incident-store';
 
 @Component({
   selector: 'app-incidents',
-  imports: [DatePipe, FormField, RouterLink],
+  imports: [DatePipe, FormField, RouterLink, UiIcon],
   template: `
     <section>
       <div class="page-head">
-        <h1>Incidenten</h1>
-        <p class="muted">
-          Veiligheidsmeldingen over badges. Openstaand:
-          <strong class="tabular-nums">{{ incidentStore.openCount() }}</strong>
-        </p>
+        <div>
+          <p class="page-eyebrow">Beveiliging</p>
+          <h1>Incidenten</h1>
+          <p class="page-subtitle">Veiligheidsmeldingen over badges centraal bekijken en opvolgen.</p>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">Openstaand</span>
+            <span
+              class="kpi-icon"
+              [class.kpi-amber]="incidentStore.openCount() > 0"
+              [class.kpi-emerald]="incidentStore.openCount() === 0"
+            >
+              <app-icon name="alert-triangle" [size]="17" />
+            </span>
+          </div>
+          <div class="kpi-value">{{ incidentStore.openCount() }}</div>
+          <div class="kpi-sub">Nog af te handelen meldingen</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">Afgehandeld</span>
+            <span class="kpi-icon kpi-emerald"><app-icon name="check" [size]="17" /></span>
+          </div>
+          <div class="kpi-value">{{ resolvedCount() }}</div>
+          <div class="kpi-sub">Afgesloten in dit overzicht</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">Totaal</span>
+            <span class="kpi-icon kpi-slate"><app-icon name="shield-alert" [size]="17" /></span>
+          </div>
+          <div class="kpi-value">{{ incidentStore.incidents().length }}</div>
+          <div class="kpi-sub">Meldingen binnen selectie</div>
+        </div>
       </div>
 
       @if (errorMessage()) {
@@ -35,15 +71,34 @@ import { IncidentStore } from '../../services/incident-store';
       }
 
       <div class="card list-card">
-        <div class="filter-bar">
-          <label>
-            Filter op status
-            <select [value]="statusFilter()" (change)="onStatusFilter($event)">
-              <option value="">Alle incidenten</option>
-              <option value="open">Open</option>
-              <option value="afgehandeld">Afgehandeld</option>
-            </select>
-          </label>
+        <div class="card-head">
+          <h2>Meldingenoverzicht</h2>
+          <div class="segmented-tabs" role="tablist" aria-label="Filter incidenten op status">
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="statusFilter() === ''"
+              (click)="setStatusFilter('')"
+            >
+              Alle
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="statusFilter() === 'open'"
+              (click)="setStatusFilter('open')"
+            >
+              Open
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="statusFilter() === 'afgehandeld'"
+              (click)="setStatusFilter('afgehandeld')"
+            >
+              Afgehandeld
+            </button>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -68,20 +123,26 @@ import { IncidentStore } from '../../services/incident-store';
                     {{ inc.created_at | date: 'dd/MM/yyyy HH:mm' }}
                   </td>
                   <td data-label="Badgeowner">
-                    <a [routerLink]="['/badgeowners', inc.badgeowner_id]">
+                    <a [routerLink]="['/badgeowners', inc.badgeowner_id]" class="owner-link">
                       {{ inc.first_name }} {{ inc.last_name }}
                     </a>
                   </td>
-                  <td data-label="Badgenummer" class="tabular-nums col-nowrap">
-                    {{ inc.badge_number }}
+                  <td data-label="Badgenummer" class="col-nowrap">
+                    <span class="badge-code">{{ inc.badge_number }}</span>
                   </td>
                   <td data-label="Reden" class="cell-stack">{{ inc.reason }}</td>
                   <td data-label="Gemeld door">{{ inc.reported_by_email }}</td>
                   <td data-label="Status" class="col-nowrap">
                     @if (inc.status === 'open') {
-                      <span class="status-geblokkeerd">Open</span>
+                      <span class="status-pill status-geblokkeerd">
+                        <span class="status-dot" aria-hidden="true"></span>
+                        Open
+                      </span>
                     } @else {
-                      <span class="status-actief">Afgehandeld</span>
+                      <span class="status-pill status-actief">
+                        <span class="status-dot" aria-hidden="true"></span>
+                        Afgehandeld
+                      </span>
                     }
                   </td>
                   @if (auth.canResolveIncidents()) {
@@ -89,7 +150,7 @@ import { IncidentStore } from '../../services/incident-store';
                       @if (inc.status === 'open') {
                         <button
                           type="button"
-                          class="btn-secondary"
+                          class="btn-secondary btn-sm"
                           [disabled]="busy()"
                           (click)="toggleStatus(inc.id, 'afgehandeld')"
                         >
@@ -98,7 +159,7 @@ import { IncidentStore } from '../../services/incident-store';
                       } @else {
                         <button
                           type="button"
-                          class="btn-secondary"
+                          class="btn-secondary btn-sm"
                           [disabled]="busy()"
                           (click)="toggleStatus(inc.id, 'open')"
                         >
@@ -111,7 +172,11 @@ import { IncidentStore } from '../../services/incident-store';
               } @empty {
                 <tr>
                   <td [attr.colspan]="auth.canResolveIncidents() ? 7 : 6" class="empty-cell">
-                    Geen incidenten gevonden
+                    <div class="empty-state">
+                      <app-icon name="shield-check" [size]="24" />
+                      <strong>Geen incidenten gevonden</strong>
+                      <span>Er zijn geen meldingen voor deze filterselectie.</span>
+                    </div>
                   </td>
                 </tr>
               }
@@ -121,35 +186,41 @@ import { IncidentStore } from '../../services/incident-store';
       </div>
 
       @if (auth.canReportIncidents()) {
-        <div class="card">
-          <h2>Incident melden</h2>
-          <form novalidate (submit)="onReport($event)">
-            <label>
-              Badgeowner
-              <select [formField]="reportForm.badgeownerId">
-                <option value="">-- Kies een badgeowner --</option>
-                @for (b of badgeownerStore.badgeowners(); track b.id) {
-                  <option [value]="'' + b.id">
-                    {{ b.first_name }} {{ b.last_name }} ({{ b.badge_number }})
-                  </option>
+        <div class="card report-card">
+          <div class="card-head">
+            <h2>Incident melden</h2>
+          </div>
+          <form novalidate class="form-wide" (submit)="onReport($event)">
+            <div class="field-group">
+              <label>
+                Badgeowner
+                <select [formField]="reportForm.badgeownerId">
+                  <option value="">-- Kies een badgeowner --</option>
+                  @for (b of badgeownerStore.badgeowners(); track b.id) {
+                    <option [value]="'' + b.id">
+                      {{ b.first_name }} {{ b.last_name }} ({{ b.badge_number }})
+                    </option>
+                  }
+                </select>
+              </label>
+              @if (reportForm.badgeownerId().touched() && reportForm.badgeownerId().invalid()) {
+                @for (err of reportForm.badgeownerId().errors(); track $index) {
+                  <p class="error">{{ err.message }}</p>
                 }
-              </select>
-            </label>
-            @if (reportForm.badgeownerId().touched() && reportForm.badgeownerId().invalid()) {
-              @for (err of reportForm.badgeownerId().errors(); track $index) {
-                <p class="error">{{ err.message }}</p>
               }
-            }
+            </div>
 
-            <label>
-              Reden
-              <textarea rows="3" [formField]="reportForm.reason"></textarea>
-            </label>
-            @if (reportForm.reason().touched() && reportForm.reason().invalid()) {
-              @for (err of reportForm.reason().errors(); track $index) {
-                <p class="error">{{ err.message }}</p>
+            <div class="field-group">
+              <label>
+                Reden
+                <textarea rows="3" [formField]="reportForm.reason"></textarea>
+              </label>
+              @if (reportForm.reason().touched() && reportForm.reason().invalid()) {
+                @for (err of reportForm.reason().errors(); track $index) {
+                  <p class="error">{{ err.message }}</p>
+                }
               }
-            }
+            </div>
 
             <div class="actions">
               <button
@@ -157,7 +228,8 @@ import { IncidentStore } from '../../services/incident-store';
                 class="btn-primary"
                 [disabled]="reportForm().invalid() || busy()"
               >
-                {{ busy() ? 'Bezig met melden...' : 'Incident melden' }}
+                <app-icon name="alert-triangle" [size]="16" />
+                <span>{{ busy() ? 'Bezig met melden...' : 'Incident melden' }}</span>
               </button>
             </div>
           </form>
@@ -166,32 +238,22 @@ import { IncidentStore } from '../../services/incident-store';
     </section>
   `,
   styles: `
-    .page-head {
-      margin-bottom: 1rem;
-    }
-
-    .page-head h1 {
-      margin-bottom: 0.2rem;
-    }
-
-    .muted {
-      margin: 0;
-      color: var(--color-muted);
-      font-size: 0.875rem;
-    }
-
-    .feedback-box {
-      margin-bottom: 1rem;
-    }
-
+    .feedback-box,
     .list-card {
       margin-bottom: 1.25rem;
     }
 
+    .owner-link {
+      font-weight: 600;
+      color: var(--brand-obsidian);
+    }
+
+    .report-card {
+      max-width: 680px;
+    }
+
     .empty-cell {
-      text-align: center;
-      color: var(--color-muted);
-      padding: 1.25rem;
+      padding: 0;
     }
 
     @media (min-width: 769px) {
@@ -223,6 +285,10 @@ export class Incidents implements OnInit {
   sessionExpired = signal(false);
   successMessage = signal('');
 
+  resolvedCount = computed(
+    () => this.incidentStore.incidents().filter((i) => i.status === 'afgehandeld').length,
+  );
+
   async ngOnInit(): Promise<void> {
     this.clearFeedback();
     try {
@@ -232,13 +298,12 @@ export class Incidents implements OnInit {
     }
   }
 
-  async onStatusFilter(event: Event): Promise<void> {
-    const value = (event.target as HTMLSelectElement).value;
+  async setStatusFilter(value: '' | IncidentStatus): Promise<void> {
     this.statusFilter.set(value);
     this.clearFeedback();
 
     try {
-      await this.incidentStore.load((value as IncidentStatus) || undefined);
+      await this.incidentStore.load(value || undefined);
     } catch (error) {
       this.handleError(error);
     }
