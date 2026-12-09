@@ -1,4 +1,4 @@
-/* Coolors-palet: https://coolors.co/0b132b-1c2541-0f766e-54657a-f6f8fb */
+/* Coolors palette: https://coolors.co/0b132b-1c2541-0f766e-54657a-f6f8fb */
 :root {
   --brand-obsidian: #0b132b;
   --brand-slate: #1c2541;
@@ -15,7 +15,7 @@
   --border: #dde4ee;
   --border-strong: #c3cedd;
 
-  /* Semantische statuskleuren los van de merkaccenten */
+  /* Semantic status colors independent of brand accents */
   --status-success-text: #047857;
   --status-success-bg: #ecfdf5;
   --status-success-border: #a7f3d0;
@@ -33,7 +33,7 @@
   --danger-cta: #c81e1e;
   --danger-cta-hover: #9b1c1c;
 
-  /* Compatibiliteitsaliassen */
+  /* Compatibility aliases */
   --color-navy: var(--brand-obsidian);
   --color-navy-slate: var(--brand-slate);
   --color-brand-red: var(--brand-teal);
@@ -124,7 +124,7 @@ a:hover {
   font-family: var(--font-mono);
 }
 
-/* ---------- App-shell layout ---------- */
+/* ---------- App shell layout ---------- */
 
 .app-shell {
   min-height: 100dvh;
@@ -212,7 +212,7 @@ a:hover {
   gap: 1rem;
 }
 
-/* ---------- Paginakaders & kaarten ---------- */
+/* ---------- Page layout and cards ---------- */
 
 .page-container {
   max-width: 1220px;
@@ -307,7 +307,7 @@ a:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- KPI kaarten ---------- */
+/* ---------- KPI cards ---------- */
 
 .kpi-grid {
   display: grid;
@@ -390,7 +390,7 @@ a:hover {
   color: var(--brand-muted);
 }
 
-/* ---------- Formulieren, knoppen & inputs ---------- */
+/* ---------- Forms, buttons and inputs ---------- */
 
 input,
 select,
@@ -662,7 +662,7 @@ label {
   font-weight: 500;
 }
 
-/* ---------- Statusbadges, codes & avatars ---------- */
+/* ---------- Status badges, codes and avatars ---------- */
 
 .status-pill,
 .status-actief,
@@ -791,7 +791,7 @@ label {
   text-overflow: ellipsis;
 }
 
-/* ---------- Gesegmenteerde tabs & filters ---------- */
+/* ---------- Segmented tabs and filters ---------- */
 
 .segmented-tabs {
   display: inline-flex;
@@ -843,7 +843,7 @@ label {
   color: var(--brand-teal-hover);
 }
 
-/* ---------- Digitale toegangspas voor badgeowners ---------- */
+/* ---------- Digital access pass for badgeowners ---------- */
 
 .pass-card {
   position: relative;
@@ -918,7 +918,7 @@ label {
   color: var(--surface);
 }
 
-/* ---------- Lege statussen & tabellen ---------- */
+/* ---------- Empty states and tables ---------- */
 
 .empty-state {
   text-align: center;
@@ -973,7 +973,7 @@ tbody tr:hover {
   background: var(--surface-hover);
 }
 
-/* ---------- Responsieve weergave ---------- */
+/* ---------- Responsive layout ---------- */
 
 @media (max-width: 768px) {
   .page-container {
@@ -994,7 +994,7 @@ tbody tr:hover {
     background: transparent;
   }
 
-  /* Verberg kolomkoppen visueel maar behoud ze voor schermlezers */
+  /* Visually hide column headers while keeping them available to screen readers */
   table.responsive-table thead {
     position: absolute;
     width: 1px;
