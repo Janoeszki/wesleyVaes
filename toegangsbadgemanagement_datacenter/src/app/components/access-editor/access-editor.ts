@@ -4,16 +4,25 @@ import { Badgeowner } from '../../models/badgeowner';
 import { ApiError } from '../../services/api';
 import { BadgeownerStore } from '../../services/badgeowner-store';
 import { LocationStore } from '../../services/location-store';
+import { UiIcon } from '../ui-icon/ui-icon';
 
 @Component({
   selector: 'app-access-editor',
-  imports: [RouterLink],
+  imports: [RouterLink, UiIcon],
   template: `
     <section class="card access-card">
-      <h2>Toegangsrechten</h2>
+      <div class="card-head">
+        <div class="access-title">
+          <app-icon name="key" [size]="18" />
+          <h2>Toegangsrechten</h2>
+        </div>
+        <span class="count-pill">
+          {{ readonly() ? store.access().length : selectedIds().length }} serverruimtes
+        </span>
+      </div>
 
       @if (errorMessage()) {
-        <div class="banner-error">
+        <div class="banner-error feedback-box">
           <p class="error">{{ errorMessage() }}</p>
           @if (sessionExpired()) {
             <a routerLink="/login">Opnieuw inloggen</a>
@@ -22,7 +31,7 @@ import { LocationStore } from '../../services/location-store';
       }
 
       @if (successMessage()) {
-        <p class="banner-success">{{ successMessage() }}</p>
+        <p class="banner-success feedback-box">{{ successMessage() }}</p>
       }
 
       @if (readonly()) {
@@ -30,7 +39,12 @@ import { LocationStore } from '../../services/location-store';
           <ul class="readonly-list">
             @for (room of store.access(); track room.id) {
               <li>
-                <strong>{{ room.datacenter_name }}</strong> / {{ room.hall_name }} / {{ room.name }}
+                <span class="room-chip">
+                  <app-icon name="server" [size]="14" />
+                  <span>
+                    <strong>{{ room.datacenter_name }}</strong> / {{ room.hall_name }} / {{ room.name }}
+                  </span>
+                </span>
               </li>
             }
           </ul>
@@ -50,7 +64,10 @@ import { LocationStore } from '../../services/location-store';
                     <p class="hall-title">{{ hall.hallName }}</p>
                     <div class="room-list">
                       @for (room of hall.rooms; track room.id) {
-                        <label class="checkbox-label">
+                        <label
+                          class="checkbox-label room-option"
+                          [class.checked]="selectedIds().includes(room.id)"
+                        >
                           <input
                             type="checkbox"
                             [checked]="selectedIds().includes(room.id)"
@@ -73,7 +90,8 @@ import { LocationStore } from '../../services/location-store';
               [disabled]="!isDirty() || saving()"
               (click)="save()"
             >
-              {{ saving() ? 'Bezig met opslaan...' : 'Toegang opslaan' }}
+              <app-icon name="check" [size]="15" />
+              <span>{{ saving() ? 'Bezig met opslaan...' : 'Toegang opslaan' }}</span>
             </button>
           </div>
         }
@@ -85,61 +103,95 @@ import { LocationStore } from '../../services/location-store';
       margin-top: 1.25rem;
     }
 
-    .muted {
-      color: var(--color-muted);
+    .access-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--brand-teal);
+    }
+
+    .access-title h2 {
       margin: 0;
+    }
+
+    .feedback-box {
+      margin-bottom: 1rem;
     }
 
     .readonly-list {
+      list-style: none;
       margin: 0;
-      padding-left: 1.25rem;
-      overflow-wrap: break-word;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
     }
 
-    .readonly-list li + li {
-      margin-top: 0.35rem;
+    .room-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.4rem 0.75rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--brand-obsidian);
     }
 
     .groups {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
       gap: 1rem;
-      margin-bottom: 1rem;
+      margin-bottom: 1.1rem;
     }
 
     .dc-group {
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-sm);
-      padding: 0.75rem 1rem;
-      background: var(--color-surface-hover);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.9rem 1rem;
+      background: var(--surface-hover);
     }
 
     .dc-group h3 {
       font-size: 0.95rem;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.65rem;
     }
 
     .hall-group + .hall-group {
-      margin-top: 0.75rem;
+      margin-top: 0.85rem;
     }
 
     .hall-title {
-      margin: 0 0 0.35rem;
-      font-size: 0.8125rem;
+      margin: 0 0 0.4rem;
+      font-size: 0.75rem;
       font-weight: 700;
-      color: var(--color-muted);
+      color: var(--brand-muted);
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
     }
 
     .room-list {
       display: flex;
       flex-direction: column;
-      gap: 0.35rem;
+      gap: 0.4rem;
     }
 
-    .room-list .checkbox-label {
-      min-height: 36px;
+    .room-option {
+      min-height: 38px;
+      padding: 0.4rem 0.65rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .room-option.checked {
+      border-color: var(--brand-teal-border);
+      background: var(--brand-teal-soft);
+      color: var(--brand-teal-hover);
+      font-weight: 600;
     }
   `,
 })

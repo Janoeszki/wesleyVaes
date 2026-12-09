@@ -5,21 +5,28 @@ import { Router, RouterLink } from '@angular/router';
 import { AccessEditor } from '../../components/access-editor/access-editor';
 import { BadgeownerForm } from '../../components/badgeowner-form/badgeowner-form';
 import { StatusLabel } from '../../components/status-label/status-label';
+import { UiIcon } from '../../components/ui-icon/ui-icon';
 import { BadgeStatus } from '../../models/badgeowner';
 import { ApiError } from '../../services/api';
 import { Auth } from '../../services/auth';
 import { BadgeownerStore } from '../../services/badgeowner-store';
+import { ConfirmService } from '../../services/confirm';
 import { IncidentStore } from '../../services/incident-store';
 
 @Component({
   selector: 'app-badgeowner-detail',
-  imports: [DatePipe, FormField, RouterLink, StatusLabel, BadgeownerForm, AccessEditor],
+  imports: [DatePipe, FormField, RouterLink, StatusLabel, BadgeownerForm, AccessEditor, UiIcon],
   template: `
     <section>
-      <p class="back-link"><a routerLink="/badgeowners">Terug naar badgeowners</a></p>
+      <p class="back-link">
+        <a routerLink="/badgeowners">
+          <app-icon name="arrow-left" [size]="15" />
+          <span>Terug naar badgeowners</span>
+        </a>
+      </p>
 
       @if (errorMessage()) {
-        <div class="banner-error">
+        <div class="banner-error feedback-box">
           <p class="error">{{ errorMessage() }}</p>
           @if (sessionExpired()) {
             <a routerLink="/login">Opnieuw inloggen</a>
@@ -28,7 +35,7 @@ import { IncidentStore } from '../../services/incident-store';
       }
 
       @if (successMessage()) {
-        <p class="banner-success">{{ successMessage() }}</p>
+        <p class="banner-success feedback-box">{{ successMessage() }}</p>
       }
 
       @if (loading()) {
@@ -36,9 +43,19 @@ import { IncidentStore } from '../../services/incident-store';
       } @else if (store.selected(); as badge) {
         <div class="card detail-card">
           <div class="detail-head">
-            <div>
-              <h1>{{ badge.first_name }} {{ badge.last_name }}</h1>
-              <p class="muted tabular-nums">Badgenummer: {{ badge.badge_number }}</p>
+            <div class="identity-head">
+              <span class="avatar-chip avatar-chip-lg" aria-hidden="true">
+                {{ initials(badge.first_name, badge.last_name) }}
+              </span>
+              <div>
+                <h1>{{ badge.first_name }} {{ badge.last_name }}</h1>
+                <div class="identity-pills">
+                  <span class="badge-code">{{ badge.badge_number }}</span>
+                  @if (badge.company_name) {
+                    <span class="count-pill">{{ badge.company_name }}</span>
+                  }
+                </div>
+              </div>
             </div>
             <app-status-label [status]="badge.status" [isValid]="badge.is_valid" />
           </div>
@@ -58,7 +75,7 @@ import { IncidentStore } from '../../services/incident-store';
             </div>
             <div>
               <dt>Type</dt>
-              <dd>{{ badge.badge_type }}</dd>
+              <dd><span class="type-pill">{{ badge.badge_type }}</span></dd>
             </div>
             <div>
               <dt>Geldig vanaf</dt>
@@ -80,7 +97,8 @@ import { IncidentStore } from '../../services/incident-store';
             <div class="manage-bar">
               @if (auth.canEditBadgeowners()) {
                 <button type="button" class="btn-secondary" (click)="editing.set(!editing())">
-                  {{ editing() ? 'Annuleren' : 'Bewerken' }}
+                  <app-icon name="edit" [size]="15" />
+                  <span>{{ editing() ? 'Annuleren' : 'Bewerken' }}</span>
                 </button>
               }
 
@@ -93,6 +111,7 @@ import { IncidentStore } from '../../services/incident-store';
                   </select>
                   <button
                     type="button"
+                    class="btn-primary"
                     [disabled]="busy() || selectedStatus() === badge.status"
                     (click)="saveStatus()"
                   >
@@ -108,7 +127,8 @@ import { IncidentStore } from '../../services/incident-store';
                   [disabled]="busy()"
                   (click)="deleteBadgeowner()"
                 >
-                  Verwijderen
+                  <app-icon name="trash" [size]="15" />
+                  <span>Verwijderen</span>
                 </button>
               }
             </div>
@@ -126,7 +146,12 @@ import { IncidentStore } from '../../services/incident-store';
 
         @if (auth.canReportIncidents()) {
           <section class="card incident-card">
-            <h2>Incident melden</h2>
+            <div class="card-head">
+              <div class="card-title-row">
+                <app-icon name="alert-triangle" [size]="18" />
+                <h2>Incident melden</h2>
+              </div>
+            </div>
             <form novalidate (submit)="reportIncident($event, badge.id)">
               <label>
                 Reden
@@ -161,10 +186,7 @@ import { IncidentStore } from '../../services/incident-store';
     </section>
   `,
   styles: `
-    .back-link {
-      margin: 0 0 0.75rem;
-    }
-
+    .feedback-box,
     .detail-card {
       margin-bottom: 1rem;
     }
@@ -175,38 +197,46 @@ import { IncidentStore } from '../../services/incident-store';
       align-items: flex-start;
       flex-wrap: wrap;
       gap: 1rem;
-      margin-bottom: 1rem;
-      padding-bottom: 0.75rem;
-      border-bottom: 1px solid var(--color-border);
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
     }
 
-    .detail-head h1 {
-      margin-bottom: 0.2rem;
+    .identity-head {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
     }
 
-    .muted {
-      margin: 0;
-      color: var(--color-muted);
-      font-size: 0.875rem;
+    .identity-head h1 {
+      margin-bottom: 0.3rem;
+    }
+
+    .identity-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
     }
 
     .detail-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-      gap: 0.85rem;
+      gap: 1rem;
       margin: 0 0 1.25rem;
     }
 
     .detail-grid dt {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--color-muted);
+      letter-spacing: 0.05em;
+      color: var(--brand-muted);
       font-weight: 700;
     }
 
     .detail-grid dd {
-      margin: 0.2rem 0 0;
+      margin: 0.25rem 0 0;
+      font-weight: 600;
       overflow-wrap: anywhere;
     }
 
@@ -216,7 +246,7 @@ import { IncidentStore } from '../../services/incident-store';
       align-items: center;
       gap: 0.75rem;
       padding-top: 1rem;
-      border-top: 1px solid var(--color-border);
+      border-top: 1px solid var(--border);
     }
 
     .status-controls {
@@ -228,11 +258,22 @@ import { IncidentStore } from '../../services/incident-store';
     .edit-box {
       margin-top: 1.25rem;
       padding-top: 1.25rem;
-      border-top: 1px solid var(--color-border);
+      border-top: 1px solid var(--border);
     }
 
     .incident-card {
       margin-top: 1.25rem;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--status-warning-text);
+    }
+
+    .card-title-row h2 {
+      margin: 0;
     }
 
     @media (max-width: 640px) {
@@ -250,10 +291,7 @@ import { IncidentStore } from '../../services/incident-store';
         width: 100%;
       }
 
-      .status-controls select {
-        flex: 1 1 150px;
-      }
-
+      .status-controls select,
       .status-controls button {
         flex: 1 1 140px;
       }
@@ -264,6 +302,7 @@ export class BadgeownerDetail implements OnInit {
   readonly auth = inject(Auth);
   readonly store = inject(BadgeownerStore);
   private readonly incidentStore = inject(IncidentStore);
+  private readonly confirmService = inject(ConfirmService);
   private readonly router = inject(Router);
 
   id = input.required<string>();
@@ -283,6 +322,10 @@ export class BadgeownerDetail implements OnInit {
   sessionExpired = signal(false);
   successMessage = signal('');
   incidentSuccess = signal('');
+
+  initials(firstName: string, lastName: string): string {
+    return ((firstName[0] ?? '') + (lastName[0] ?? '')).toUpperCase() || 'BO';
+  }
 
   async ngOnInit(): Promise<void> {
     this.errorMessage.set('');
@@ -335,9 +378,17 @@ export class BadgeownerDetail implements OnInit {
       return;
     }
 
-    if (nextStatus === 'ingetrokken' && !confirm('Badge definitief intrekken?')) {
-      this.selectedStatus.set(badge.status);
-      return;
+    if (nextStatus === 'ingetrokken') {
+      const confirmed = await this.confirmService.ask({
+        title: 'Badge definitief intrekken',
+        message: `Wil je badge ${badge.badge_number} van ${badge.first_name} ${badge.last_name} definitief intrekken?`,
+        confirmLabel: 'Badge intrekken',
+        tone: 'danger',
+      });
+      if (!confirmed) {
+        this.selectedStatus.set(badge.status);
+        return;
+      }
     }
 
     this.errorMessage.set('');
@@ -361,7 +412,14 @@ export class BadgeownerDetail implements OnInit {
     if (!badge) {
       return;
     }
-    if (!confirm('Badgeowner definitief verwijderen?')) {
+
+    const confirmed = await this.confirmService.ask({
+      title: 'Badgeowner definitief verwijderen',
+      message: `Alle badge- en accountgegevens van ${badge.first_name} ${badge.last_name} (${badge.badge_number}) worden verwijderd.`,
+      confirmLabel: 'Definitief verwijderen',
+      tone: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
 
