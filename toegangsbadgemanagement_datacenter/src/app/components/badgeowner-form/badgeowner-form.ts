@@ -30,115 +30,149 @@ interface BadgeownerFormModel {
   selector: 'app-badgeowner-form',
   imports: [FormField, RouterLink],
   template: `
-    <form novalidate (submit)="onSubmit($event)">
-      @if (showCompanySelect()) {
-        <label>
-          Company
-          <select [formField]="badgeForm.companyId">
-            <option value="">-- Kies een company --</option>
-            @for (company of locationStore.companies(); track company.id) {
-              <option [value]="'' + company.id">{{ company.name }}</option>
+    <form novalidate class="form-wide" (submit)="onSubmit($event)">
+      <div class="form-section">
+        <h3 class="form-section-title">Persoonsgegevens</h3>
+        <div class="form-grid">
+          @if (showCompanySelect()) {
+            <div class="field-group span-full">
+              <label>
+                Company
+                <select [formField]="badgeForm.companyId">
+                  <option value="">-- Kies een company --</option>
+                  @for (company of locationStore.companies(); track company.id) {
+                    <option [value]="'' + company.id">{{ company.name }}</option>
+                  }
+                </select>
+              </label>
+              @if (badgeForm.companyId().touched() && badgeForm.companyId().invalid()) {
+                @for (err of badgeForm.companyId().errors(); track $index) {
+                  <p class="error">{{ err.message }}</p>
+                }
+              }
+            </div>
+          }
+
+          <div class="field-group">
+            <label>
+              Voornaam
+              <input type="text" [formField]="badgeForm.first_name" />
+            </label>
+            @if (badgeForm.first_name().touched() && badgeForm.first_name().invalid()) {
+              @for (err of badgeForm.first_name().errors(); track $index) {
+                <p class="error">{{ err.message }}</p>
+              }
             }
-          </select>
-        </label>
-        @if (badgeForm.companyId().touched() && badgeForm.companyId().invalid()) {
-          @for (err of badgeForm.companyId().errors(); track $index) {
-            <p class="error">{{ err.message }}</p>
+          </div>
+
+          <div class="field-group">
+            <label>
+              Achternaam
+              <input type="text" [formField]="badgeForm.last_name" />
+            </label>
+            @if (badgeForm.last_name().touched() && badgeForm.last_name().invalid()) {
+              @for (err of badgeForm.last_name().errors(); track $index) {
+                <p class="error">{{ err.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="field-group">
+            <label>
+              E-mailadres
+              <input type="email" [formField]="badgeForm.email" />
+            </label>
+            @if (badgeForm.email().touched() && badgeForm.email().invalid()) {
+              @for (err of badgeForm.email().errors(); track $index) {
+                <p class="error">{{ err.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="field-group">
+            <label>
+              Telefoonnummer (optioneel)
+              <input type="text" [formField]="badgeForm.phone" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3 class="form-section-title">Badgeconfiguratie</h3>
+        <div class="form-grid">
+          <div class="field-group">
+            <label>
+              Badgenummer
+              <input type="text" class="mono" [formField]="badgeForm.badge_number" />
+            </label>
+            @if (badgeForm.badge_number().touched() && badgeForm.badge_number().invalid()) {
+              @for (err of badgeForm.badge_number().errors(); track $index) {
+                <p class="error">{{ err.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="field-group">
+            <label>
+              Badgetype
+              <select [formField]="badgeForm.badge_type" (change)="onTypeChange()">
+                <option value="langdurig">Langdurig</option>
+                <option value="tijdelijk">Tijdelijk</option>
+              </select>
+            </label>
+            @if (badgeForm.badge_type().touched() && badgeForm.badge_type().invalid()) {
+              @for (err of badgeForm.badge_type().errors(); track $index) {
+                <p class="error">{{ err.message }}</p>
+              }
+            }
+          </div>
+
+          <div class="field-group">
+            <label>
+              Geldig vanaf
+              <input type="datetime-local" [formField]="badgeForm.valid_from" />
+            </label>
+            @if (badgeForm.valid_from().touched() && badgeForm.valid_from().invalid()) {
+              @for (err of badgeForm.valid_from().errors(); track $index) {
+                <p class="error">{{ err.message }}</p>
+              }
+            }
+          </div>
+
+          @if (formModel().badge_type === 'tijdelijk') {
+            <div class="field-group">
+              <label>
+                Geldig tot
+                <input type="datetime-local" [formField]="badgeForm.valid_until" />
+              </label>
+              @if (badgeForm.valid_until().touched() && badgeForm.valid_until().invalid()) {
+                @for (err of badgeForm.valid_until().errors(); track $index) {
+                  <p class="error">{{ err.message }}</p>
+                }
+              }
+            </div>
           }
-        }
-      }
 
-      <label>
-        Voornaam
-        <input type="text" [formField]="badgeForm.first_name" />
-      </label>
-      @if (badgeForm.first_name().touched() && badgeForm.first_name().invalid()) {
-        @for (err of badgeForm.first_name().errors(); track $index) {
-          <p class="error">{{ err.message }}</p>
-        }
-      }
-
-      <label>
-        Achternaam
-        <input type="text" [formField]="badgeForm.last_name" />
-      </label>
-      @if (badgeForm.last_name().touched() && badgeForm.last_name().invalid()) {
-        @for (err of badgeForm.last_name().errors(); track $index) {
-          <p class="error">{{ err.message }}</p>
-        }
-      }
-
-      <label>
-        E-mailadres
-        <input type="email" [formField]="badgeForm.email" />
-      </label>
-      @if (badgeForm.email().touched() && badgeForm.email().invalid()) {
-        @for (err of badgeForm.email().errors(); track $index) {
-          <p class="error">{{ err.message }}</p>
-        }
-      }
-
-      <label>
-        Telefoonnummer (optioneel)
-        <input type="text" [formField]="badgeForm.phone" />
-      </label>
-
-      <label>
-        Badgenummer
-        <input type="text" [formField]="badgeForm.badge_number" />
-      </label>
-      @if (badgeForm.badge_number().touched() && badgeForm.badge_number().invalid()) {
-        @for (err of badgeForm.badge_number().errors(); track $index) {
-          <p class="error">{{ err.message }}</p>
-        }
-      }
-
-      <label>
-        Badgetype
-        <select [formField]="badgeForm.badge_type" (change)="onTypeChange()">
-          <option value="langdurig">Langdurig</option>
-          <option value="tijdelijk">Tijdelijk</option>
-        </select>
-      </label>
-      @if (badgeForm.badge_type().touched() && badgeForm.badge_type().invalid()) {
-        @for (err of badgeForm.badge_type().errors(); track $index) {
-          <p class="error">{{ err.message }}</p>
-        }
-      }
-
-      <label>
-        Geldig vanaf
-        <input type="datetime-local" [formField]="badgeForm.valid_from" />
-      </label>
-      @if (badgeForm.valid_from().touched() && badgeForm.valid_from().invalid()) {
-        @for (err of badgeForm.valid_from().errors(); track $index) {
-          <p class="error">{{ err.message }}</p>
-        }
-      }
-
-      @if (formModel().badge_type === 'tijdelijk') {
-        <label>
-          Geldig tot
-          <input type="datetime-local" [formField]="badgeForm.valid_until" />
-        </label>
-        @if (badgeForm.valid_until().touched() && badgeForm.valid_until().invalid()) {
-          @for (err of badgeForm.valid_until().errors(); track $index) {
-            <p class="error">{{ err.message }}</p>
+          @if (mode() === 'create') {
+            <div class="field-group span-full">
+              <label>
+                Initieel wachtwoord
+                <input
+                  type="password"
+                  autocomplete="new-password"
+                  [formField]="badgeForm.initialPassword"
+                />
+              </label>
+              @if (badgeForm.initialPassword().touched() && badgeForm.initialPassword().invalid()) {
+                @for (err of badgeForm.initialPassword().errors(); track $index) {
+                  <p class="error">{{ err.message }}</p>
+                }
+              }
+            </div>
           }
-        }
-      }
-
-      @if (mode() === 'create') {
-        <label>
-          Initieel wachtwoord
-          <input type="password" autocomplete="new-password" [formField]="badgeForm.initialPassword" />
-        </label>
-        @if (badgeForm.initialPassword().touched() && badgeForm.initialPassword().invalid()) {
-          @for (err of badgeForm.initialPassword().errors(); track $index) {
-            <p class="error">{{ err.message }}</p>
-          }
-        }
-      }
+        </div>
+      </div>
 
       @if (errorMessage()) {
         <div class="banner-error">
