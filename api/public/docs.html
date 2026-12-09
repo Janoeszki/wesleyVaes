@@ -349,7 +349,7 @@
           <p class="sec-subtitle">Beveiligde REST API voor toegangsbadges, serverruimtes en incidentmeldingen</p>
         </div>
       </div>
-      <a class="sec-spec-badge" href="/openapi.yaml" target="_blank" rel="noopener">OpenAPI 3.0.3 YAML</a>
+      <a class="sec-spec-badge" href="./openapi.yaml" target="_blank" rel="noopener">OpenAPI 3.0.3 YAML</a>
     </div>
   </header>
 
@@ -385,8 +385,18 @@
   <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
   <script>
     window.onload = function () {
+      // Browsers blokkeren fetch() op file:// URLs, wijs daarom naar de Express-server
+      if (window.location.protocol === 'file:') {
+        document.getElementById('swagger-ui').innerHTML =
+          '<div class="info"><h2 class="title">Open deze documentatie via de API-server</h2>' +
+          '<p>Browsers blokkeren het laden van <code>openapi.yaml</code> rechtstreeks vanaf schijf (<code>file://</code>).</p>' +
+          '<p>Start de API in de map <code>api/</code> met <code>npm run dev</code> en open daarna ' +
+          '<a href="http://localhost:3000/docs.html">http://localhost:3000/docs.html</a>.</p></div>';
+        return;
+      }
+
       window.ui = SwaggerUIBundle({
-        url: '/openapi.yaml',
+        url: './openapi.yaml',
         dom_id: '#swagger-ui',
         deepLinking: true,
         persistAuthorization: true,
