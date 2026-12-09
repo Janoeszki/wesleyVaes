@@ -16,7 +16,7 @@ export interface Badgeowner {
   valid_from: string;
   valid_until: string | null;
   status: BadgeStatus;
-  is_valid: boolean;   // de API zet MySQL TINYINT(1) om naar boolean
+  is_valid: boolean;   // API converts MySQL TINYINT(1) to boolean
   created_at?: string;
   updated_at?: string;
 }
@@ -37,7 +37,7 @@ export interface CreateBadgeownerPayload {
   valid_from?: string;
   valid_until?: string | null;
   initialPassword: string;
-  companyId?: number;   // verplicht voor superadmin en noc_admin, genegeerd voor client
+  companyId?: number;   // required for superadmin and noc_admin, ignored for client
 }
 
 export interface UpdateBadgeownerPayload {
