@@ -331,6 +331,8 @@ export class AccessCheck implements OnInit {
     }
   }
 
+  // Queries GET /access-check and appends the verdict to in-memory session history.
+  // Nothing is persisted to the backend.
   async onCheck(event: Event): Promise<void> {
     event.preventDefault();
     this.errorMessage.set('');
@@ -368,7 +370,7 @@ export class AccessCheck implements OnInit {
       };
 
       this.lastChecked.set(entry);
-      this.recentChecks.update((items) => [entry, ...items].slice(0, 5));
+      this.recentChecks.update((items) => [entry, ...items].slice(0, 5));   // keep only the 5 most recent checks
     } catch (error) {
       this.handleError(error);
     } finally {
