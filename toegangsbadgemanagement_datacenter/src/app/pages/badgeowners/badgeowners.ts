@@ -125,6 +125,17 @@ import { LocationStore } from '../../services/location-store';
     .error-box {
       margin-bottom: 1rem;
     }
+
+    @media (max-width: 480px) {
+      .btn-link {
+        width: 100%;
+        text-align: center;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+    }
   `,
 })
 export class Badgeowners implements OnInit {
