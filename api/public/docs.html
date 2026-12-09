@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Datacenter Badgemanagement API - Documentatie</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+  <style>
+    :root {
+      --sec-navy: #001C3D;
+      --sec-slate: #0D2B52;
+      --sec-red: #FC273F;
+      --sec-purple: #8D5FFF;
+      --sec-post: #1E7E5A;
+      --ice-bg: #F4F6FA;
+      --ice-card: #FFFFFF;
+      --ice-muted: #4B5C73;
+      --ice-border: #D7E0EC;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--ice-bg);
+      color: var(--sec-navy);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .sec-header {
+      background-color: var(--sec-navy);
+      color: #FFFFFF;
+      padding: 24px 32px;
+      border-bottom: 3px solid var(--sec-red);
+    }
+
+    .sec-header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .sec-brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .sec-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .sec-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background-color: var(--sec-red);
+      display: inline-block;
+    }
+
+    .sec-title {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #FFFFFF;
+    }
+
+    .sec-subtitle {
+      margin: 4px 0 0 0;
+      font-size: 0.92rem;
+      color: var(--ice-border);
+    }
+
+    .sec-spec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background-color: var(--sec-slate);
+      border: 1px solid var(--sec-purple);
+      color: #FFFFFF;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .sec-spec-badge:hover {
+      background-color: var(--sec-purple);
+      color: #FFFFFF;
+    }
+
+    .role-bar {
+      background-color: var(--ice-card);
+      border-bottom: 1px solid var(--ice-border);
+      padding: 12px 32px;
+    }
+
+    .role-bar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 1024px) {
+      .role-bar-inner {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .role-bar-inner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .role-pill {
+      background-color: var(--ice-bg);
+      border: 1px solid var(--ice-border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .role-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--sec-navy);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .role-name::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--sec-purple);
+      display: inline-block;
+    }
+
+    .role-pill.role-admin .role-name::before {
+      background-color: var(--sec-red);
+    }
+
+    .role-desc {
+      font-size: 0.75rem;
+      line-height: 1.35;
+      color: var(--ice-muted);
+    }
+
+    .swagger-shell {
+      max-width: 1280px;
+      margin: 24px auto 48px auto;
+      padding: 0 24px;
+    }
+
+    /* Swagger UI overrides binnen het Securitas-palet */
+    .swagger-ui {
+      color: var(--sec-navy);
+    }
+
+    .swagger-ui .topbar {
+      display: none;
+    }
+
+    .swagger-ui .wrapper {
+      padding: 0;
+    }
+
+    .swagger-ui .info {
+      margin: 0 0 20px 0;
+      background-color: var(--ice-card);
+      border: 1px solid var(--ice-border);
+      border-radius: 8px;
+      padding: 20px 24px;
+    }
+
+    .swagger-ui .info .title {
+      color: var(--sec-navy);
+      font-size: 1.45rem;
+    }
+
+    .swagger-ui .info p,
+    .swagger-ui .info li,
+    .swagger-ui .opblock-description-wrapper p,
+    .swagger-ui .opblock-external-docs-wrapper p,
+    .swagger-ui table thead tr th,
+    .swagger-ui .parameter__type,
+    .swagger-ui .response-col_status,
+    .swagger-ui .model-title {
+      color: var(--ice-muted);
+    }
+
+    .swagger-ui .scheme-container {
+      background-color: var(--ice-card);
+      border: 1px solid var(--ice-border);
+      border-radius: 8px;
+      box-shadow: none;
+      padding: 16px 24px;
+      margin-bottom: 20px;
+    }
+
+    .swagger-ui .opblock-tag {
+      color: var(--sec-navy);
+      border-bottom: 1px solid var(--ice-border);
+    }
+
+    .swagger-ui .opblock-tag small {
+      color: var(--ice-muted);
+    }
+
+    .swagger-ui .opblock {
+      background-color: var(--ice-card);
+      border: 1px solid var(--ice-border);
+      border-radius: 8px;
+      box-shadow: none;
+      margin-bottom: 10px;
+    }
+
+    .swagger-ui .opblock .opblock-summary {
+      border-color: var(--ice-border);
+    }
+
+    .swagger-ui .opblock .opblock-summary-path,
+    .swagger-ui .opblock .opblock-summary-description {
+      color: var(--sec-navy);
+    }
+
+    .swagger-ui .opblock .opblock-summary-description {
+      color: var(--ice-muted);
+    }
+
+    /* Aangepaste HTTP-methodebadges */
+    .swagger-ui .opblock.opblock-get {
+      background-color: var(--ice-card);
+      border-color: var(--ice-border);
+      border-left: 4px solid var(--sec-slate);
+    }
+
+    .swagger-ui .opblock.opblock-get .opblock-summary-method {
+      background-color: var(--sec-slate);
+      color: #FFFFFF;
+    }
+
+    .swagger-ui .opblock.opblock-post {
+      background-color: var(--ice-card);
+      border-color: var(--ice-border);
+      border-left: 4px solid var(--sec-post);
+    }
+
+    .swagger-ui .opblock.opblock-post .opblock-summary-method {
+      background-color: var(--sec-post);
+      color: #FFFFFF;
+    }
+
+    .swagger-ui .opblock.opblock-put {
+      background-color: var(--ice-card);
+      border-color: var(--ice-border);
+      border-left: 4px solid var(--sec-navy);
+    }
+
+    .swagger-ui .opblock.opblock-put .opblock-summary-method {
+      background-color: var(--sec-navy);
+      color: #FFFFFF;
+    }
+
+    .swagger-ui .opblock.opblock-patch {
+      background-color: var(--ice-card);
+      border-color: var(--ice-border);
+      border-left: 4px solid var(--sec-purple);
+    }
+
+    .swagger-ui .opblock.opblock-patch .opblock-summary-method {
+      background-color: var(--sec-purple);
+      color: #FFFFFF;
+    }
+
+    .swagger-ui .opblock.opblock-delete {
+      background-color: var(--ice-card);
+      border-color: var(--ice-border);
+      border-left: 4px solid var(--sec-red);
+    }
+
+    .swagger-ui .opblock.opblock-delete .opblock-summary-method {
+      background-color: var(--sec-red);
+      color: #FFFFFF;
+    }
+
+    .swagger-ui .btn.authorize {
+      color: var(--sec-navy);
+      border-color: var(--sec-navy);
+    }
+
+    .swagger-ui .btn.authorize svg {
+      fill: var(--sec-navy);
+    }
+
+    .swagger-ui .btn.execute {
+      background-color: var(--sec-navy);
+      border-color: var(--sec-navy);
+      color: #FFFFFF;
+    }
+
+    .swagger-ui .btn.execute:hover {
+      background-color: var(--sec-slate);
+    }
+
+    .swagger-ui section.models {
+      background-color: var(--ice-card);
+      border: 1px solid var(--ice-border);
+      border-radius: 8px;
+    }
+
+    .swagger-ui section.models h4 {
+      color: var(--sec-navy);
+      border-bottom-color: var(--ice-border);
+    }
+  </style>
+</head>
+<body>
+  <header class="sec-header">
+    <div class="sec-header-inner">
+      <div class="sec-brand">
+        <span class="sec-dots" aria-hidden="true">
+          <span class="sec-dot"></span>
+          <span class="sec-dot"></span>
+          <span class="sec-dot"></span>
+        </span>
+        <div>
+          <h1 class="sec-title">Datacenter Badgemanagement API</h1>
+          <p class="sec-subtitle">Beveiligde REST API voor toegangsbadges, serverruimtes en incidentmeldingen</p>
+        </div>
+      </div>
+      <a class="sec-spec-badge" href="./openapi.yaml" target="_blank" rel="noopener">OpenAPI 3.0.3 YAML</a>
+    </div>
+  </header>
+
+  <section class="role-bar" aria-label="Rollen en bevoegdheden">
+    <div class="role-bar-inner">
+      <div class="role-pill role-admin">
+        <span class="role-name">superadmin</span>
+        <span class="role-desc">Volledige toegang: companies, datacenters, zalen en serverruimtes.</span>
+      </div>
+      <div class="role-pill">
+        <span class="role-name">noc_admin</span>
+        <span class="role-desc">Beheert clients, badgeowners, statussen en incidentafhandeling.</span>
+      </div>
+      <div class="role-pill">
+        <span class="role-name">security</span>
+        <span class="role-desc">Alleen lezen, toegangscontrole en incidenten aanmaken of bekijken.</span>
+      </div>
+      <div class="role-pill">
+        <span class="role-name">client</span>
+        <span class="role-desc">Eigen company: badgeowners aanmaken, bekijken en toegang toekennen.</span>
+      </div>
+      <div class="role-pill">
+        <span class="role-name">badgeowner</span>
+        <span class="role-desc">Eigen profiel bekijken en eigen persoonsgegevens en wachtwoord wijzigen.</span>
+      </div>
+    </div>
+  </section>
+
+  <main class="swagger-shell">
+    <div id="swagger-ui"></div>
+  </main>
+
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    window.onload = function () {
+      // Browsers blokkeren fetch() op file:// URLs, wijs daarom naar de Express-server
+      if (window.location.protocol === 'file:') {
+        document.getElementById('swagger-ui').innerHTML =
+          '<div class="info"><h2 class="title">Open deze documentatie via de API-server</h2>' +
+          '<p>Browsers blokkeren het laden van <code>openapi.yaml</code> rechtstreeks vanaf schijf (<code>file://</code>).</p>' +
+          '<p>Start de API in de map <code>api/</code> met <code>npm run dev</code> en open daarna ' +
+          '<a href="http://localhost:3000/docs.html">http://localhost:3000/docs.html</a>.</p></div>';
+        return;
+      }
+
+      window.ui = SwaggerUIBundle({
+        url: './openapi.yaml',
+        dom_id: '#swagger-ui',
+        deepLinking: true,
+        persistAuthorization: true,
+        docExpansion: 'list',
+        filter: true,
+        presets: [
+          SwaggerUIBundle.presets.apis,
+          SwaggerUIBundle.SwaggerUIStandalonePreset
+        ],
+        requestInterceptor: function (request) {
+          request.credentials = 'include';
+          return request;
+        }
+      });
+    };
+  </script>
+</body>
+</html>
