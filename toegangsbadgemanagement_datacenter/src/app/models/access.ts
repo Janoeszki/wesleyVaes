@@ -1,4 +1,4 @@
 export interface AccessCheckResult {
   allowed: boolean;
-  reason: string | null;   // null wanneer toegang is toegestaan
+  reason: string | null;   // null when access is allowed
 }
