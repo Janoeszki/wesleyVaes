@@ -20,7 +20,7 @@ export class LocationStore {
   halls = signal<Hall[]>([]);
   serverRooms = signal<ServerRoom[]>([]);
 
-  // Groepeert serverruimtes per datacenter en zaal met nieuwe arrays zodat signals immutabel blijven.
+  // Groups server rooms by datacenter and hall using new arrays to keep signals immutable.
   roomsGrouped = computed<DatacenterGroup[]>(() => {
     const byDatacenter = new Map<string, Map<string, ServerRoom[]>>();
 
@@ -71,7 +71,7 @@ export class LocationStore {
     this.serverRooms.set(serverRooms);
   }
 
-  // ---------- Superadmin beheer ----------
+  // ---------- Superadmin management ----------
 
   async createCompany(data: { name: string; vat_number: string | null }): Promise<Company> {
     const created = await sendJson<Company>('POST', '/companies', data);

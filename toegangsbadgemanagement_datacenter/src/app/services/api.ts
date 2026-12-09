@@ -5,8 +5,8 @@ export class ApiError extends Error {
   }
 }
 
-// Centrale fetch-wrapper richting /api zodat de dev-server proxy en httpOnly-cookies werken.
-// Geeft null terug bij HTTP 204 en gooit ApiError bij foutstatussen of onleesbare JSON.
+// Central fetch wrapper targeting /api so the dev proxy and httpOnly cookies work.
+// Returns null on HTTP 204 and throws ApiError on error statuses or unreadable JSON.
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch('/api' + path, options);
 
@@ -28,7 +28,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   return data as T;
 }
 
-// Verstuurt een JSON-payload met de opgegeven HTTP-methode naar de API.
+// Sends a JSON payload to the API using the given HTTP method.
 export function sendJson<T>(method: string, path: string, body: object): Promise<T> {
   return api<T>(path, {
     method,
@@ -37,8 +37,8 @@ export function sendJson<T>(method: string, path: string, body: object): Promise
   });
 }
 
-// Bouwt een querystring en slaat lege waarden (undefined, null, '') over.
-// Geeft '' terug zonder parameters, anders '?' gevolgd door de parameters.
+// Builds a query string and skips empty values (undefined, null, '').
+// Returns '' when empty, otherwise '?' followed by the encoded parameters.
 export function buildQuery(params: Record<string, string | number | undefined | null>): string {
   const searchParams = new URLSearchParams();
 

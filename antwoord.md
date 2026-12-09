@@ -78,14 +78,26 @@ Dat de tweede response een `404` is in plaats van `204` breekt de idempotentie n
 - **204 No Content**: het request is geslaagd, maar de server stuurt bewust een **lege response body** terug omdat er geen data teruggegeven hoeft te worden.
   - **In de badgeapp**: `DELETE /badgeowners/:id` ([badgeowners.js](./api/routes/badgeowners.js#L496-L539)) stuurt `204` nadat de badgeowner verwijderd is. Ook `POST /logout` en `PATCH /me/password` in [auth.js](./api/routes/auth.js#L80-L83) (en [L185-L215](./api/routes/auth.js#L185-L215)) antwoorden met `204` zonder body.
 
-
+Bronnen:
+* https://developer.mozilla.org/en-US/docs/Glossary/Idempotent
+* https://developer.mozilla.org/en-US/docs/Glossary/Safe/HTTP
+* https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401
+* https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403
+* https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/200
+* https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/201
 
 # Vraag 3: CORS (research en toepassing)
 Je Angular-app op localhost:4200 krijgt een CORS-fout bij een request naar localhost:3000, terwijl hetzelfde request in Insomnia perfect werkt. Leg uit waarom.
 
 Wat is een preflight-request, en waarom stuurt de browser er een vooraf bij je PATCH met een Authorization-header? Noem twee manieren om dit op te lossen tijdens de ontwikkeling en zeg welke je kiest als frontend en API later op hetzelfde domein draaien...
 
+## Antwoord3:
+CORS wordt alleen door webbrowsers afgedwongen. Omdat poort 4200 en poort 3000 verschillen, ziet de browser het request als cross-origin en blokkeert het antwoord zolang de API geen toestemming geeft via de juiste headers. Insomnia is een losse HTTP-client en controleert daar niet op. Bij een PATCH-request met een Authorization-header stuurt de browser eerst een automatisch OPTIONS-request (preflight) om na te gaan of die methode en header toegestaan zijn, omdat PATCH data aanpast en Authorization geen standaard veilige header is. Tijdens development kun je dit oplossen door CORS-headers in te stellen op je backend of door een proxy in Angular (proxy.conf.json) te gebruiken die verkeer doorstuurt naar poort 3000. Als frontend en API later op hetzelfde domein draaien, kies je voor de Angular-proxy. Zo boots je lokaal dezelfde situatie na als in productie en hoef je geen tijdelijke CORS-regels in je backend te bouwen.
+
 # Vraag 4: waar bewaar je het token? (research)
 Veel tutorials en AI-assistenten bewaren een JWT gewoon in localStorage. Zoek op wat OWASP daarover zegt. Welk soort aanval maakt dit riskant, en hoe zou een aanvaller het token kunnen stelen?
 
 Wat is het alternatief met een httpOnly-cookie, en welk nieuw risico moet je dan afdekken?
+
+## Antwoord4:
+OWASP raadt in de HTML5 Security Cheat Sheet af om een JWT in localStorage te bewaren, omdat elke JavaScript-code op jouw pagina daar zomaar bij kan. Bij een XSS-aanval (Cross-Site Scripting), bijvoorbeeld via een onbeveiligd invoerveld of een gehackt extern script, kan een aanvaller met een simpele regel code het token uit localStorage lezen en doorsturen naar zijn eigen server. Het betere alternatief is om het token vanuit de backend in een httpOnly-cookie met de Secure-vlag te plaatsen, zodat JavaScript er niet meer bij kan. Omdat een browser cookies automatisch meestuurt bij elk verzoek, loop je dan wel risico op CSRF (Cross-Site Request Forgery), waarbij een kwaadaardige site stiekem acties uitvoert namens de ingelogde gebruiker. Dat vang je op door SameSite=Strict of Lax in te stellen op de cookie, de Origin-header te controleren en een CSRF-token mee te sturen bij schrijfacties.

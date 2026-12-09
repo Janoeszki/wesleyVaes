@@ -9,6 +9,8 @@ export function createToken(user) {
   );
 }
 
+// Checks Authorization: Bearer first, then falls back to the token cookie.
+// Returns null when no token is present.
 export function getToken(req) {
   const authHeader = req.headers.authorization;
   if (typeof authHeader === 'string') {
@@ -23,6 +25,8 @@ export function getToken(req) {
     : null;
 }
 
+// Verifies the JWT and loads the active user.
+// Returns null when the token is invalid or the account is inactive.
 export async function findUserByToken(token) {
   let payload;
   try {
@@ -45,7 +49,7 @@ export async function findUserByToken(token) {
     return null;
   }
 
-  // Voor een badgeowner zit company_id niet op users maar op het gekoppelde badgeowner-record
+  // For a badgeowner, company_id lives on the linked badgeowners row rather than users
   if (user.role === 'badgeowner') {
     const [badgeowners] = await pool.query(
       'SELECT id, company_id FROM badgeowners WHERE user_id = ?',
@@ -61,6 +65,7 @@ export async function findUserByToken(token) {
   return user;
 }
 
+// Middleware: verifies the JWT from header or cookie and attaches req.user
 export async function auth(req, res, next) {
   const token = getToken(req);
   if (!token) {
@@ -76,6 +81,7 @@ export async function auth(req, res, next) {
   next();
 }
 
+// Middleware: restricts access to the given roles, returning 403 otherwise
 export function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {
@@ -85,6 +91,7 @@ export function requireRole(...roles) {
   };
 }
 
+// Returns company_id for client users, or null for unrestricted roles.
 export function companyScope(req) {
   if (req.user?.role === 'client') {
     return req.user.company_id;

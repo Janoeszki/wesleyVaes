@@ -208,6 +208,7 @@ export class AccessEditor {
   sessionExpired = signal(false);
   successMessage = signal('');
 
+  // Compares sorted room IDs against saved access so saving is enabled only on real changes.
   isDirty = computed(() => {
     const current = [...this.selectedIds()].sort((a, b) => a - b);
     const saved = this.store
@@ -222,6 +223,7 @@ export class AccessEditor {
   });
 
   constructor() {
+    // Syncs local checkboxes from the store using untracked() to avoid write cycles.
     effect(() => {
       const ids = this.store.access().map((room) => room.id);
       untracked(() => {
@@ -229,6 +231,7 @@ export class AccessEditor {
       });
     });
 
+    // Loads selectable company server rooms whenever editing a badgeowner.
     effect(() => {
       const companyId = this.badgeowner().company_id;
       const isReadonly = this.readonly();

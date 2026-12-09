@@ -391,6 +391,7 @@ export class Profile {
   passwordSessionExpired = signal(false);
   passwordSuccess = signal('');
 
+  // Derives initials from badgeowner name when present, falling back to email prefix or 'SN'.
   initials = computed(() => {
     const badge = this.auth.user()?.badgeowner;
     if (badge) {
@@ -401,6 +402,7 @@ export class Profile {
   });
 
   constructor() {
+    // Syncs the profile form whenever auth.user()?.badgeowner changes.
     effect(() => {
       const badge = this.auth.user()?.badgeowner;
       if (!badge) {
@@ -477,7 +479,7 @@ export class Profile {
     } catch (error) {
       const apiError = error as ApiError;
       if (apiError.status === 401) {
-        // PATCH /me/password geeft ook 401 wanneer het huidige wachtwoord fout is
+        // PATCH /me/password also returns 401 when the current password is wrong
         if (apiError.message === 'Huidig wachtwoord is fout') {
           this.passwordError.set(apiError.message);
         } else {

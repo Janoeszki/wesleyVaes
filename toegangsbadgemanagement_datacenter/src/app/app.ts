@@ -396,6 +396,7 @@ export class App {
 
   menuOpen = signal(false);
 
+  // Derives 2-letter initials from the email local part, falling back to 'SN'.
   userInitials = computed(() => {
     const email = this.auth.user()?.email ?? '';
     const local = email.split('@')[0] ?? '';
@@ -414,6 +415,7 @@ export class App {
     this.menuOpen.set(false);
   }
 
+  // Clears the session cookie and resets all in-memory stores before redirecting to /login.
   async logout(): Promise<void> {
     this.closeMenu();
     await this.auth.logout();

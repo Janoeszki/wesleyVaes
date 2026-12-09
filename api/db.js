@@ -7,7 +7,7 @@ export const pool = mysql.createPool({
   password: process.env.DB_PASSWORD ?? '',
   database: process.env.DB_NAME || 'badgemanagement_api',
   waitForConnections: true,
-  connectionLimit: 10,   // voorkomt dat piekbelasting te veel MySQL-connecties opent
+  connectionLimit: 10,   // prevents traffic spikes from opening too many MySQL connections
 });
 
 export default pool;

@@ -19,7 +19,8 @@ export class ConfirmService {
   readonly active = signal<ConfirmState | null>(null);
   private resolver: ((result: boolean) => void) | null = null;
 
-  // Toont een bevestigingsvenster in plaats van window.confirm en geeft de keuze terug.
+  // Opens a confirmation dialog instead of window.confirm and resolves with the user's choice.
+  // Resolves any previously open dialog to false before replacing it.
   ask(options: ConfirmOptions): Promise<boolean> {
     if (this.resolver) {
       this.resolver(false);

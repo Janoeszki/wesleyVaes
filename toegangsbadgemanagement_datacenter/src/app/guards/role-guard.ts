@@ -3,10 +3,10 @@ import { CanActivateFn, Router } from '@angular/router';
 import { Role } from '../models/role';
 import { Auth } from '../services/auth';
 
-// Controleert of de ingelogde gebruiker een van de vereiste rollen bezit (UX-laag).
+// Guard: checks whether the signed-in user has one of the required roles (UX layer).
 export function roleGuard(...roles: Role[]): CanActivateFn {
   return async () => {
-    // Injecteren voor de eerste await om fout NG0203 te vermijden
+    // Inject before the first await to avoid NG0203
     const auth = inject(Auth);
     const router = inject(Router);
 

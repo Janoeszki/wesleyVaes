@@ -1,3 +1,4 @@
+// Parses a positive safe integer from a number or digit string, returning null otherwise.
 export function parsePositiveInt(value) {
   if (typeof value === 'number') {
     return Number.isSafeInteger(value) && value > 0 ? value : null;
@@ -21,7 +22,7 @@ export function isValidEmail(value) {
   }
 
   const trimmed = value.trim();
-  if (trimmed.length === 0 || trimmed.length > 255) {   // VARCHAR(255) limiet in de databank
+  if (trimmed.length === 0 || trimmed.length > 255) {   // VARCHAR(255) column limit
     return false;
   }
 
@@ -33,8 +34,8 @@ export function isValidPassword(value) {
     return false;
   }
 
-  // Niet trimmen: spaties kunnen bewust deel uitmaken van een wachtwoord
-  return value.length >= 8 && value.length <= 72;   // 72 tekens is de invoerlimiet van bcrypt
+  // Do not trim: spaces can intentionally be part of a password
+  return value.length >= 8 && value.length <= 72;   // 72 bytes is bcrypt's input limit
 }
 
 export function isNonEmptyString(value, maxLength = 255) {
@@ -46,12 +47,12 @@ export function isNonEmptyString(value, maxLength = 255) {
   return trimmed.length >= 1 && trimmed.length <= maxLength;
 }
 
+// Checks via UTC so impossible dates like Feb 30 do not silently roll over.
 function isValidCalendarDate(year, month, day) {
   if (month < 1 || month > 12 || day < 1 || day > 31) {
     return false;
   }
 
-  // Controleer via UTC zodat een datum zoals 30 februari niet stilzwijgend doorschuift
   const check = new Date(Date.UTC(year, month - 1, day));
   return (
     check.getUTCFullYear() === year &&
@@ -60,6 +61,8 @@ function isValidCalendarDate(year, month, day) {
   );
 }
 
+// Accepts MySQL YYYY-MM-DD HH:mm:ss or ISO strings.
+// Returns null for invalid calendar dates or times.
 export function parseDateTime(value) {
   if (typeof value !== 'string') {
     return null;
@@ -106,6 +109,7 @@ export function parseDateTime(value) {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+// Formats in local time so comparisons match MySQL NOW().
 export function formatMysqlDateTime(date) {
   const pad = (num) => String(num).padStart(2, '0');
   const year = date.getFullYear();
@@ -115,6 +119,5 @@ export function formatMysqlDateTime(date) {
   const minutes = pad(date.getMinutes());
   const seconds = pad(date.getSeconds());
 
-  // Lokale tijd zodat vergelijkingen met MySQL NOW() overeenkomen
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }

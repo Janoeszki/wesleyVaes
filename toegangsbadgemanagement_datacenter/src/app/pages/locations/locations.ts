@@ -585,6 +585,8 @@ export class Locations implements OnInit {
     }
   }
 
+  // ---------- Companies ----------
+
   async addCompany(event: Event): Promise<void> {
     event.preventDefault();
     this.clearFeedback();
@@ -622,6 +624,8 @@ export class Locations implements OnInit {
     }
     await this.runDelete(() => this.locationStore.removeCompany(id), 'Company verwijderd');
   }
+
+  // ---------- Datacenters ----------
 
   async addDatacenter(event: Event): Promise<void> {
     event.preventDefault();
@@ -661,6 +665,8 @@ export class Locations implements OnInit {
     await this.runDelete(() => this.locationStore.removeDatacenter(id), 'Datacenter verwijderd');
   }
 
+  // ---------- Halls ----------
+
   async addHall(event: Event): Promise<void> {
     event.preventDefault();
     this.clearFeedback();
@@ -698,6 +704,8 @@ export class Locations implements OnInit {
     }
     await this.runDelete(() => this.locationStore.removeHall(id), 'Zaal verwijderd');
   }
+
+  // ---------- Server rooms ----------
 
   async addServerRoom(event: Event): Promise<void> {
     event.preventDefault();
@@ -760,6 +768,7 @@ export class Locations implements OnInit {
     this.successMessage.set('');
   }
 
+  // Maps HTTP 409 during deletes to an "in use" message when foreign keys block removal.
   private handleError(error: unknown, isDelete = false): void {
     const apiError = error as ApiError;
     if (apiError.status === 401) {

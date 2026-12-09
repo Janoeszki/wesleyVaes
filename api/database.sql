@@ -1,7 +1,7 @@
 CREATE DATABASE IF NOT EXISTS badgemanagement_api;
 USE badgemanagement_api;
 
--- Omgekeerde volgorde zodat foreign keys nooit blokkeren bij heropbouw
+-- Reverse drop order so foreign keys never block schema rebuilds
 DROP TABLE IF EXISTS incident_reports;
 DROP TABLE IF EXISTS badgeowner_access;
 DROP TABLE IF EXISTS badgeowners;
@@ -39,7 +39,7 @@ CREATE TABLE server_rooms (
   company_id INT NOT NULL,
   name VARCHAR(100) NOT NULL,
   UNIQUE (hall_id, name),
-  UNIQUE (id, company_id),   -- nodig voor samengestelde FK vanuit badgeowner_access
+  UNIQUE (id, company_id),   -- required for composite FK from badgeowner_access
   FOREIGN KEY (hall_id) REFERENCES halls(id) ON DELETE RESTRICT,
   FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE RESTRICT
 );
@@ -65,14 +65,14 @@ CREATE TABLE badgeowners (
   last_name VARCHAR(100) NOT NULL,
   email VARCHAR(255) NOT NULL,
   phone VARCHAR(30) NULL,
-  badge_number CHAR(36) NOT NULL UNIQUE,   -- automatisch gegenereerde UUID v4 sleutel
+  badge_number CHAR(36) NOT NULL UNIQUE,   -- server-generated UUID v4 key
   badge_type ENUM('langdurig', 'tijdelijk') NOT NULL,
   valid_from DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   valid_until DATETIME NULL,
   status ENUM('actief', 'geblokkeerd', 'ingetrokken') NOT NULL DEFAULT 'actief',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE (id, company_id),   -- nodig voor samengestelde FK vanuit badgeowner_access
+  UNIQUE (id, company_id),   -- required for composite FK from badgeowner_access
   CHECK (badge_type = 'langdurig' OR valid_until IS NOT NULL),
   CHECK (valid_until IS NULL OR valid_until > valid_from),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
@@ -80,7 +80,7 @@ CREATE TABLE badgeowners (
   FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT
 );
 
--- Samengestelde foreign keys garanderen op databankniveau dat toegang enkel binnen hetzelfde bedrijf kan
+-- Composite foreign keys guarantee at the database level that access stays within the same company
 CREATE TABLE badgeowner_access (
   badgeowner_id INT NOT NULL,
   server_room_id INT NOT NULL,
@@ -104,7 +104,7 @@ CREATE TABLE incident_reports (
   FOREIGN KEY (reported_by) REFERENCES users(id) ON DELETE RESTRICT
 );
 
--- Testdata zonder wachtwoorden; gebruikers en wachtwoorden zitten in seed.js
+-- Seed fixture data without passwords; users and passwords live in seed.js
 INSERT INTO companies (id, name, vat_number) VALUES
   (1, 'CloudCore NV', 'BE0123456789'),
   (2, 'DataShield BV', 'BE0987654321');

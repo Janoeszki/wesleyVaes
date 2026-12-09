@@ -2,9 +2,9 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { Auth } from '../services/auth';
 
-// Verifieert de httpOnly-cookie bij elke routewissel of paginaverversing (F5).
+// Guard: verifies the httpOnly cookie on route entry or page refresh (F5).
 export const authGuard: CanActivateFn = async () => {
-  // Injecteren voor de eerste await om fout NG0203 te vermijden
+  // Inject before the first await to avoid NG0203
   const auth = inject(Auth);
   const router = inject(Router);
 
