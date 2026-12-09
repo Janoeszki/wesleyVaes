@@ -9,7 +9,7 @@ Wie bedacht de term REST, in welk document en in welk jaar? Kies drie van de arc
 Eigen mening: zou je voor dit project ook GraphQL overwegen? Waarom wel of niet?
 
 ## Antwoord1:
-De term Represential State Transfer (REST) werd bedacht door Fielding, Roy Thomas in zijn Thesis 'Architectural styles and the design of network-based software architectures'. De thesis werd in 2000 gepubliceerd.
+De term Represential State Transfer (REST) werd bedacht door Roy Thomas Fielding in zijn Thesis 'Architectural styles and the design of network-based software architectures'. De thesis werd in 2000 gepubliceerd.
 
 ### 1. Stateless
 Every request carries its own authentication and filter parameters, and the server keeps no client session state in memory or in the database between requests.
@@ -18,22 +18,26 @@ Every request carries its own authentication and filter parameters, and the serv
 - **Per-request token extraction and verification:** [auth.js](./api/middleware/auth.js#L12-L77) reads the token from the `Authorization: Bearer <token>` header (or `token` cookie) on every protected request in `getToken(req)` and `auth(req, res, next)`, verifies it with `jwt.verify`, and populates `req.user` only for that single request.
 
 - **Stateless login/logout:** [routes/auth.js](./api/routes/auth.js#L53-L83) returns `{ token }` on `POST /login` without storing a session record, and `POST /logout` only clears the cookie on the client (`res.clearCookie`) with no server-side session teardown.
-- **Per-request filtering state:** Query parameters such as `companyId`, `status`, `type`, and `search` are passed and evaluated fresh on each call, for example in [badgeowners.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/badgeowners.js#L66-L121) and [locations.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/locations.js#L205-L242).
+- **Per-request filtering state:** Query parameters such as `companyId`, `status`, `type`, and `search` are passed and evaluated fresh on each call, for example in [badgeowners.js](./api/routes/badgeowners.js#L66-L121) and [locations.js](./api/routes/locations.js#L205-L242).
 
 ### 2. Client-Server
 The backend handles data storage and business rules over a JSON HTTP interface, while the UI lives in a completely separate frontend application that can evolve independently.
-- **Cross-origin decoupling:** [server.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/server.js#L15-L18) enables `cors({ origin: process.env.CORS_ORIGIN, credentials: true })` and `express.json()` so an external client (configured in [.env.example](file:///C:/Users/wesle/Downloads/wesleyVaes/api/.env.example#L10) as `CORS_ORIGIN=http://localhost:4200`) communicates purely via HTTP and JSON.
-- **Server-only data persistence:** [db.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/db.js#L3-L11) encapsulates the MySQL connection pool inside the server; clients only interact with HTTP endpoints and never touch the database directly.
-- **JSON-only data responses (no server-rendered views):** Every API route returns JSON or empty status responses (e.g., `res.json(...)`, `res.status(201).json(...)`, `res.status(204).send()`), including the JSON 404 fallback in [server.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/server.js#L30-L32).
+- **Cross-origin decoupling:** [server.js](./api/server.js#L15-L18) enables `cors({ origin: process.env.CORS_ORIGIN, credentials: true })` and `express.json()` so an external client (configured in [.env.example](./api/.env.example#L10) as `CORS_ORIGIN=http://localhost:4200`) communicates purely via HTTP and JSON.
+
+- **Server-only data persistence:** [db.js](./api/db.js#L3-L11) encapsulates the MySQL connection pool inside the server; clients only interact with HTTP endpoints and never touch the database directly.
+
+- **JSON-only data responses (no server-rendered views):** Every API route returns JSON or empty status responses (e.g., `res.json(...)`, `res.status(201).json(...)`, `res.status(204).send()`), including the JSON 404 fallback in [server.js](./api/server.js#L30-L32).
 
 ### 3. Uniform Interface
 Resources are exposed through consistent, noun-based URIs, manipulated with standard HTTP verbs, and answered with self-descriptive JSON payloads and standard HTTP status codes.
-- **Resource-based URIs:** [server.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/server.js#L23-L28) mounts plural resource paths (`/companies`, `/clients`, `/incidents`, plus `/datacenters`, `/halls`, `/server-rooms`, `/badgeowners`), with nested sub-resources like `/badgeowners/:id/status` and `/badgeowners/:id/access` in [badgeowners.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/badgeowners.js#L468-L641).
-- **Standard HTTP methods:** Full CRUD mapping across routes such as [companies.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/companies.js#L25-L133) (`GET`, `POST`, `PUT`, `DELETE`) and partial updates with `PATCH` in [incidents.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/incidents.js#L71-L92) and [routes/auth.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/routes/auth.js#L106-L183).
-- **Consistent HTTP status codes and error format:** Endpoints return `200`, `201` (created), `204` (deleted / no content), `400` (validation error), `401` (unauthenticated), `403` (forbidden role in [auth.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/middleware/auth.js#L79-L86)), and `404` (not found), while [errorHandler.js](file:///C:/Users/wesle/Downloads/wesleyVaes/api/middleware/errorHandler.js#L1-L24) maps malformed JSON and MySQL errors uniformly to `400`, `409`, and `500` JSON responses.
+- **Resource-based URIs:** [server.js](./api/server.js#L23-L28) mounts plural resource paths (`/companies`, `/clients`, `/incidents`, plus `/datacenters`, `/halls`, `/server-rooms`, `/badgeowners`), with nested sub-resources like `/badgeowners/:id/status` and `/badgeowners/:id/access` in [badgeowners.js](./api/routes/badgeowners.js#L468-L641).
+
+- **Standard HTTP methods:** Full CRUD mapping across routes such as [companies.js](./api/routes/companies.js#L25-L133) (`GET`, `POST`, `PUT`, `DELETE`) and partial updates with `PATCH` in [incidents.js](./api/routes/incidents.js#L71-L92) and [routes/auth.js](./api/routes/auth.js#L106-L183).
+
+- **Consistent HTTP status codes and error format:** Endpoints return `200`, `201` (created), `204` (deleted / no content), `400` (validation error), `401` (unauthenticated), `403` (forbidden role in [auth.js](./api/middleware/auth.js#L79-L86)), and `404` (not found), while [errorHandler.js](./api/middleware/errorHandler.js#L1-L24) maps malformed JSON and MySQL errors uniformly to `400`, `409`, and `500` JSON responses.
 
 Eigen mening (GraphQL):
-
+De voordelen die GraphQL brengt
 
 No. For this project, REST is the better fit.
 
@@ -47,8 +51,9 @@ The only place GraphQL would have helped:
 - Fetching a badgeowner together with their room access list (currently `GET /badgeowners/:id` plus `GET /badgeowners/:id/access`) or loading multiple dashboard widgets in a single HTTP request. If that ever becomes a bottleneck in REST, adding an optional `?include=access` parameter or one combined endpoint solves it with a fraction of the complexity.
 
 Bronnen:
-- https://readme.com/resources/the-history-of-rest-apis
-- Fielding, R. T. (2000). Architectural styles and the design of network -based software architectures - Clarivate. Geraadpleegd op 9 december 2026, van https://www.proquest.com/openview/fc2d064044b971dda476dfb429a2b344/1?pq-origsite=gscholar&cbl=18750
+* https://readme.com/resources/the-history-of-rest-apis
+* Fielding, R. T. (2000). Architectural styles and the design of network -based software architectures - Clarivate. Geraadpleegd op 9 december 2026, van https://www.proquest.com/openview/fc2d064044b971dda476dfb429a2b344/1?pq-origsite=gscholar&cbl=18750
+* https://www.datacamp.com/tutorial/graphql-vs-rest?utm_cid=23552157103&utm_aid=188237542770&utm_campaign=230119_1-ps-other~dsa-tofu~data-eng_2-b2c_3-europe_4-prc_5-na_6-na_7-le_8-pdsh-go_9-nb-e_10-na_11-na&utm_loc=9197230-&utm_mtd=-c&utm_kw=&utm_source=google&utm_medium=paid_search&utm_content=ps-other~europe-en~dsa~tofu~tutorial~data-engineering&gad_source=1&gad_campaignid=23552157103&gbraid=0AAAAADQ9WsHFUnqLIC0SU_txu2EsE5Q2h&gclid=CjwKCAiAleTYBhA6EiwA9YSDKXhsYOdgZF4q5c3Iz0GklqVUFVbRy4bqRl8rI-C0VUagh_-q4MJ4ihoCMD4QAvD_BwE
 
 
 
