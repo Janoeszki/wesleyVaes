@@ -14,7 +14,7 @@ export class StatusLabel {
   status = input.required<BadgeStatus>();
   isValid = input.required<boolean>();
 
-  // Een actieve badge waarvan de geldigheidsdatum verstreken is krijgt label Verlopen.
+  // An active badge past its validity window renders as expired ('Verlopen') and uses the warning style.
   label = computed(() => {
     const current = this.status();
     if (current === 'ingetrokken') {
