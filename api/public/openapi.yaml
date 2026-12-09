@@ -866,7 +866,7 @@ paths:
         - Badgeowners
       summary: Nieuwe badgeowner en loginaccount aanmaken
       description: |
-        Maakt in een transactie een badgeowner en gekoppeld user-account aan. Voor een client wordt companyId in de body genegeerd en geforceerd op de eigen company.
+        Maakt in een transactie een badgeowner en gekoppeld user-account aan. Het badgenummer wordt automatisch server-side gegenereerd als unieke UUID v4 sleutel. Voor een client wordt companyId in de body genegeerd en geforceerd op de eigen company.
         Toegang: superadmin, noc_admin (companyId verplicht), client (enkel voor eigen company). security en badgeowner krijgen 403.
       operationId: createBadgeowner
       requestBody:
@@ -922,7 +922,7 @@ paths:
         - Badgeowners
       summary: Badgeowner volledig bijwerken
       description: |
-        Werkt gegevens van een badgeowner bij (inclusief gekoppeld e-mailadres in users).
+        Werkt gegevens van een badgeowner bij (inclusief gekoppeld e-mailadres in users). Het automatisch gegenereerde badge_number is niet wijzigbaar.
         Toegang: superadmin, noc_admin. client, security en badgeowner krijgen 403.
       operationId: updateBadgeowner
       requestBody:
@@ -1632,8 +1632,10 @@ components:
           example: '+32470112233'
         badge_number:
           type: string
-          maxLength: 50
-          example: BADGE-1001
+          format: uuid
+          readOnly: true
+          description: Automatisch door de server gegenereerde unieke badgesleutel (UUID v4)
+          example: 550e8400-e29b-41d4-a716-446655440000
         badge_type:
           type: string
           enum:
@@ -1668,7 +1670,6 @@ components:
         - first_name
         - last_name
         - email
-        - badge_number
         - badge_type
         - initialPassword
       properties:
@@ -1692,11 +1693,6 @@ components:
           maxLength: 30
           nullable: true
           example: '+32470998877'
-        badge_number:
-          type: string
-          minLength: 1
-          maxLength: 50
-          example: BADGE-2001
         badge_type:
           type: string
           enum:
@@ -1727,7 +1723,6 @@ components:
         - first_name
         - last_name
         - email
-        - badge_number
         - badge_type
         - status
         - companyId
@@ -1748,10 +1743,6 @@ components:
           type: string
           maxLength: 30
           nullable: true
-        badge_number:
-          type: string
-          minLength: 1
-          maxLength: 50
         badge_type:
           type: string
           enum:
@@ -1897,7 +1888,8 @@ components:
           example: 1
         badge_number:
           type: string
-          example: BADGE-1001
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
         first_name:
           type: string
           example: Jan

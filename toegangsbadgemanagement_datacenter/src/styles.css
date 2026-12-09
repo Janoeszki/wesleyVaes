@@ -728,6 +728,7 @@ label {
   font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
+  max-width: 100%;
 }
 
 .type-pill {
@@ -885,10 +886,11 @@ label {
 .pass-card-number {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 1.25rem;
+  font-size: clamp(0.9rem, 0.8rem + 0.45vw, 1.1rem);
   font-weight: 600;
   color: var(--surface);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
 }
 
 .pass-card-meta {
@@ -1074,6 +1076,11 @@ tbody tr:hover {
 
   table.responsive-table tbody td.empty-cell::before {
     content: none;
+  }
+
+  .badge-code {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 

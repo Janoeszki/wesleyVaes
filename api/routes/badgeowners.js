@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import express from 'express';
 import bcrypt from 'bcrypt';
 import pool from '../db.js';
@@ -59,6 +60,29 @@ async function findBadgeownerById(db, id, scopeCompanyId = null) {
 
   const [rows] = await db.query(sql, params);
   return rows[0] ? mapBadgeowner(rows[0]) : null;
+}
+
+// Genereert server-side een unieke UUID v4 en herprobeert bij een uitzonderlijke UNIQUE-botsing.
+// Gooit elke andere databankfout meteen door.
+async function insertBadgeownerWithUniqueKey(connection, paramsBeforeBadge, paramsAfterBadge) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const badgeNumber = randomUUID();
+    try {
+      const [result] = await connection.query(
+        `INSERT INTO badgeowners
+           (user_id, company_id, created_by, first_name, last_name, email, phone, badge_number, badge_type, valid_from, valid_until)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [...paramsBeforeBadge, badgeNumber, ...paramsAfterBadge]
+      );
+      return result.insertId;
+    } catch (err) {
+      const isBadgeDuplicate =
+        err.code === 'ER_DUP_ENTRY' && err.sqlMessage?.includes('badge_number');
+      if (!isBadgeDuplicate || attempt === 4) {
+        throw err;
+      }
+    }
+  }
 }
 
 // ---------- Badgeowners ----------
@@ -149,7 +173,6 @@ router.post(
       last_name,
       email,
       phone,
-      badge_number,
       badge_type,
       valid_from,
       valid_until,
@@ -185,9 +208,6 @@ router.post(
     }
     if (phone !== undefined && phone !== null && phone !== '' && !isNonEmptyString(phone, 30)) {   // VARCHAR(30) limiet
       return res.status(400).json({ error: 'Telefoonnummer mag maximaal 30 tekens zijn' });
-    }
-    if (!isNonEmptyString(badge_number, 50)) {   // VARCHAR(50) limiet in badgeowners
-      return res.status(400).json({ error: 'Badgenummer is verplicht en maximaal 50 tekens' });
     }
     if (!VALID_TYPES.includes(badge_type)) {
       return res.status(400).json({ error: 'badge_type moet langdurig of tijdelijk zijn' });
@@ -239,10 +259,8 @@ router.post(
         [cleanEmail, passwordHash]
       );
 
-      const [badgeResult] = await connection.query(
-        `INSERT INTO badgeowners
-           (user_id, company_id, created_by, first_name, last_name, email, phone, badge_number, badge_type, valid_from, valid_until)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      const badgeId = await insertBadgeownerWithUniqueKey(
+        connection,
         [
           userResult.insertId,
           targetCompanyId,
@@ -250,15 +268,16 @@ router.post(
           first_name.trim(),
           last_name.trim(),
           cleanEmail,
-          cleanPhone,
-          badge_number.trim(),
+          cleanPhone
+        ],
+        [
           badge_type,
           formatMysqlDateTime(parsedValidFrom),
           parsedValidUntil ? formatMysqlDateTime(parsedValidUntil) : null
         ]
       );
 
-      const created = await findBadgeownerById(connection, badgeResult.insertId);
+      const created = await findBadgeownerById(connection, badgeId);
       await connection.commit();
 
       return res.status(201).json(created);
@@ -286,7 +305,6 @@ router.put(
       last_name,
       email,
       phone,
-      badge_number,
       badge_type,
       valid_from,
       valid_until,
@@ -365,15 +383,6 @@ router.put(
         }
       }
 
-      let nextBadgeNumber = existing.badge_number;
-      if (badge_number !== undefined) {
-        if (!isNonEmptyString(badge_number, 50)) {
-          await connection.rollback();
-          return res.status(400).json({ error: 'Badgenummer is verplicht en maximaal 50 tekens' });
-        }
-        nextBadgeNumber = badge_number.trim();
-      }
-
       let nextBadgeType = existing.badge_type;
       if (badge_type !== undefined) {
         if (!VALID_TYPES.includes(badge_type)) {
@@ -425,10 +434,11 @@ router.put(
         return res.status(400).json({ error: 'valid_until moet na valid_from liggen' });
       }
 
+      // badge_number blijft bewust buiten de UPDATE zodat een uitgegeven sleutel niet overschrijfbaar is
       await connection.query(
         `UPDATE badgeowners
          SET company_id = ?, first_name = ?, last_name = ?, email = ?, phone = ?,
-             badge_number = ?, badge_type = ?, valid_from = ?, valid_until = ?, status = ?
+             badge_type = ?, valid_from = ?, valid_until = ?, status = ?
          WHERE id = ?`,
         [
           nextCompanyId,
@@ -436,7 +446,6 @@ router.put(
           nextLastName,
           nextEmail,
           nextPhone,
-          nextBadgeNumber,
           nextBadgeType,
           formatMysqlDateTime(nextValidFrom),
           nextValidUntil ? formatMysqlDateTime(nextValidUntil) : null,

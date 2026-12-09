@@ -33,7 +33,6 @@ export interface CreateBadgeownerPayload {
   last_name: string;
   email: string;
   phone?: string | null;
-  badge_number: string;
   badge_type: BadgeType;
   valid_from?: string;
   valid_until?: string | null;
@@ -46,7 +45,6 @@ export interface UpdateBadgeownerPayload {
   last_name?: string;
   email?: string;
   phone?: string | null;
-  badge_number?: string;
   badge_type?: BadgeType;
   valid_from?: string;
   valid_until?: string | null;
