@@ -93,6 +93,7 @@ import { LocationStore } from '../../services/location-store';
     .readonly-list {
       margin: 0;
       padding-left: 1.25rem;
+      overflow-wrap: break-word;
     }
 
     .readonly-list li + li {
@@ -101,7 +102,7 @@ import { LocationStore } from '../../services/location-store';
 
     .groups {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
       gap: 1rem;
       margin-bottom: 1rem;
     }
@@ -135,6 +136,10 @@ import { LocationStore } from '../../services/location-store';
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
+    }
+
+    .room-list .checkbox-label {
+      min-height: 36px;
     }
   `,
 })
