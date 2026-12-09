@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -16,7 +17,8 @@ if (process.env.CORS_ORIGIN) {
 }
 app.use(express.json());
 app.use(cookieParser());
-app.use(express.static('public'));
+// Absoluut pad zodat static files ook werken buiten de map api/
+app.use(express.static(path.join(import.meta.dirname, 'public')));
 
 app.use(authRoutes);
 app.use('/companies', companyRoutes);
