@@ -17,6 +17,8 @@ const BADGEOWNER_SELECT = `
 
 const ALLOWED_SELF_FIELDS = new Set(['first_name', 'last_name', 'phone', 'email']);
 
+// Validates email and password against active users.
+// Returns the user row, or null when credentials are invalid or inactive.
 async function authenticateCredentials(email, password) {
   if (!isValidEmail(email) || !isValidPassword(password)) {
     return null;
@@ -48,13 +50,14 @@ function getCookieOptions() {
   };
 }
 
-// ---------- Authenticatie ----------
+// ---------- Authentication ----------
 
+// Token login: returns a signed JWT in the JSON response
 router.post('/login', async (req, res) => {
   const { email, password } = req.body ?? {};
   const user = await authenticateCredentials(email, password);
   if (!user) {
-    // Altijd dezelfde foutmelding zodat een aanvaller geen geldige e-mailadressen kan aftasten
+    // Always return the same error so callers cannot probe valid email addresses
     return res.status(401).json({ error: 'E-mail of wachtwoord is fout' });
   }
 
@@ -62,6 +65,7 @@ router.post('/login', async (req, res) => {
   return res.json({ token });
 });
 
+// Cookie login: stores the JWT in an httpOnly cookie
 router.post('/login-cookie', async (req, res) => {
   const { email, password } = req.body ?? {};
   const user = await authenticateCredentials(email, password);
@@ -72,7 +76,7 @@ router.post('/login-cookie', async (req, res) => {
   const token = createToken(user);
   res.cookie('token', token, {
     ...getCookieOptions(),
-    maxAge: 60 * 60 * 1000   // 1 uur, gelijk aan de JWT-vervaltijd
+    maxAge: 60 * 60 * 1000   // 1 hour, matching JWT expiry
   });
   return res.json({ message: 'Ingelogd' });
 });
@@ -82,7 +86,7 @@ router.post('/logout', (req, res) => {
   return res.status(204).send();
 });
 
-// ---------- Eigen profiel ----------
+// ---------- Own profile ----------
 
 router.get('/me', auth, async (req, res) => {
   const profile = {
@@ -103,6 +107,7 @@ router.get('/me', auth, async (req, res) => {
   return res.json(profile);
 });
 
+// Self-service profile update: accepts only the 4 whitelisted fields and syncs users.email in one transaction.
 router.patch('/me', auth, requireRole('badgeowner'), async (req, res) => {
   const body = req.body ?? {};
   if (typeof body !== 'object' || Array.isArray(body)) {
@@ -122,16 +127,16 @@ router.patch('/me', auth, requireRole('badgeowner'), async (req, res) => {
 
   const { first_name, last_name, phone, email } = body;
 
-  if (first_name !== undefined && !isNonEmptyString(first_name, 100)) {   // VARCHAR(100) limiet
+  if (first_name !== undefined && !isNonEmptyString(first_name, 100)) {   // VARCHAR(100) limit
     return res.status(400).json({ error: 'Voornaam is verplicht en maximaal 100 tekens' });
   }
-  if (last_name !== undefined && !isNonEmptyString(last_name, 100)) {   // VARCHAR(100) limiet
+  if (last_name !== undefined && !isNonEmptyString(last_name, 100)) {   // VARCHAR(100) limit
     return res.status(400).json({ error: 'Achternaam is verplicht en maximaal 100 tekens' });
   }
   if (email !== undefined && !isValidEmail(email)) {
     return res.status(400).json({ error: 'Ongeldig e-mailadres' });
   }
-  if (phone !== undefined && phone !== null && phone !== '' && !isNonEmptyString(phone, 30)) {   // VARCHAR(30) limiet
+  if (phone !== undefined && phone !== null && phone !== '' && !isNonEmptyString(phone, 30)) {   // VARCHAR(30) limit
     return res.status(400).json({ error: 'Telefoonnummer mag maximaal 30 tekens zijn' });
   }
 
@@ -182,6 +187,7 @@ router.patch('/me', auth, requireRole('badgeowner'), async (req, res) => {
   }
 });
 
+// Verifies the current password before hashing and saving the new one.
 router.patch('/me/password', auth, async (req, res) => {
   const { currentPassword, newPassword } = req.body ?? {};
   if (typeof currentPassword !== 'string' || !currentPassword) {
