@@ -1,6 +1,6 @@
 # Stappenplan opstart API & Angular-app
-## Opstart API
-## Opstart Angular-app
+<h2> Opstart API
+<h2> Opstart Angular-app
 
 # Logingegevens Superadmin & Client
 
@@ -9,9 +9,9 @@ een tabel met je endpoints: methode, URL, wat er in de body zit en welke statusc
 
 # AI-logboek
 welke AI-tools je gebruikte, je drie belangrijkste prompts en minstens twee plaatsen waar je de code van de AI zelf hebt aangepast of verbeterd, met de reden waarom
-## AI-tools
+<h2> AI-tools
 
-## Drie belangrijkste prompts
+<h2> Drie belangrijkste prompts
 
-## Handmatige code-wijziging (aanpassing of verbetering)
+<h2> Handmatige code-wijziging (aanpassing of verbetering)
 minstens twee plaatsen waar je de code van de AI zelf hebt aangepast of verbeterd, met de reden waarom
