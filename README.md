@@ -41,22 +41,6 @@ ng build
 # Tabel Endpoints
 een tabel met je endpoints: methode, URL, wat er in de body zit en welke statuscodes je terugstuurt
 
-Ran list workspace files
-Ran list top-level directories
-Ran list api directory files
-Analyzed server.js:L1-39
-Analyzed auth.js:L1-93
-Analyzed errorHandler.js:L1-24
-Analyzed validation.js:L1-120
-Analyzed auth.js:L1-217
-Analyzed companies.js:L1-135
-Analyzed locations.js:L1-336
-Analyzed clients.js:L1-158
-Analyzed badgeowners.js:L1-703
-Analyzed incidents.js:L1-94
-Analyzed database.sql:L1-126
-Analyzed openapi.yaml:L1-100
-
 | Methode | URL | Request body | Statuscodes |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/login` | `{ email, password }` | `200`, `400`, `401`, `500` |
