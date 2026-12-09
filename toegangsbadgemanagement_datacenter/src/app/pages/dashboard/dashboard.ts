@@ -107,6 +107,7 @@ import { Auth } from '../../services/auth';
     .welcome-card h1 {
       margin-bottom: 0.25rem;
       font-size: 1.35rem;
+      overflow-wrap: anywhere;
     }
 
     .muted {
@@ -116,7 +117,7 @@ import { Auth } from '../../services/auth';
 
     .tile-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
       gap: 1rem;
     }
 
@@ -152,6 +153,7 @@ import { Auth } from '../../services/auth';
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 1rem;
       margin-bottom: 0.75rem;
     }
@@ -167,7 +169,7 @@ import { Auth } from '../../services/auth';
 
     .badge-meta {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
       gap: 0.75rem;
       margin: 0;
     }
