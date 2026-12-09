@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Datacenter Badgemanagement API
+  title: Sentrion Datacenter Access Control API
   version: 1.0.0
   description: |
     REST API voor toegangsbadgebeheer in datacenters met rolgebaseerde autorisatie (RBAC) en multi-tenant company-isolatie.
@@ -12,7 +12,7 @@ info:
     - client: Mag uitsluitend voor de eigen company badgeowners aanmaken, bekijken en serverruimte-toegang toekennen; kan geen badgeowners wijzigen, blokkeren of verwijderen.
     - badgeowner: Mag uitsluitend het eigen profiel bekijken en via PATCH /me eigen persoonsgegevens (first_name, last_name, phone, email) en wachtwoord aanpassen.
   contact:
-    name: Datacenter Badgemanagement Team
+    name: Sentrion Security Platform Team
     email: superadmin@badgemanagement.be
   license:
     name: MIT

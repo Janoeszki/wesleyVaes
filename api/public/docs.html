@@ -3,19 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Datacenter Badgemanagement API - Documentatie</title>
+  <title>Sentrion API - Datacenter Access Control Documentatie</title>
   <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
   <style>
+    /* Coolors-palet: https://coolors.co/0b132b-1c2541-0f766e-54657a-f6f8fb */
     :root {
-      --sec-navy: #001C3D;
-      --sec-slate: #0D2B52;
-      --sec-red: #FC273F;
-      --sec-purple: #8D5FFF;
-      --sec-post: #1E7E5A;
-      --ice-bg: #F4F6FA;
+      --sec-navy: #0B132B;
+      --sec-slate: #1C2541;
+      --sec-teal: #0F766E;
+      --sec-teal-hover: #115E59;
+      --sec-teal-bright: #2DD4BF;
+      --sec-red: #C81E1E;
+      --sec-post: #047857;
+      --ice-bg: #F6F8FB;
       --ice-card: #FFFFFF;
-      --ice-muted: #4B5C73;
-      --ice-border: #D7E0EC;
+      --ice-muted: #54657A;
+      --ice-border: #DDE4EE;
     }
 
     * {
@@ -31,10 +34,10 @@
     }
 
     .sec-header {
-      background-color: var(--sec-navy);
+      background: linear-gradient(135deg, var(--sec-navy) 0%, var(--sec-slate) 100%);
       color: #FFFFFF;
       padding: 24px 32px;
-      border-bottom: 3px solid var(--sec-red);
+      border-bottom: 3px solid var(--sec-teal);
     }
 
     .sec-header-inner {
@@ -53,43 +56,33 @@
       gap: 16px;
     }
 
-    .sec-dots {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    .sec-logo {
       flex-shrink: 0;
-    }
-
-    .sec-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background-color: var(--sec-red);
-      display: inline-block;
+      display: block;
     }
 
     .sec-title {
       margin: 0;
       font-size: 1.5rem;
       font-weight: 700;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
       color: #FFFFFF;
     }
 
     .sec-subtitle {
       margin: 4px 0 0 0;
       font-size: 0.92rem;
-      color: var(--ice-border);
+      color: rgba(255, 255, 255, 0.76);
     }
 
     .sec-spec-badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 12px;
+      padding: 7px 14px;
       border-radius: 999px;
       background-color: var(--sec-slate);
-      border: 1px solid var(--sec-purple);
+      border: 1px solid var(--sec-teal-bright);
       color: #FFFFFF;
       font-size: 0.8rem;
       font-weight: 600;
@@ -97,7 +90,8 @@
     }
 
     .sec-spec-badge:hover {
-      background-color: var(--sec-purple);
+      background-color: var(--sec-teal);
+      border-color: var(--sec-teal);
       color: #FFFFFF;
     }
 
@@ -152,7 +146,7 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background-color: var(--sec-purple);
+      background-color: var(--sec-teal);
       display: inline-block;
     }
 
@@ -172,7 +166,7 @@
       padding: 0 24px;
     }
 
-    /* Swagger UI overrides binnen het Securitas-palet */
+    /* Swagger UI overrides binnen het Sentrion-palet */
     .swagger-ui {
       color: var(--sec-navy);
     }
@@ -248,7 +242,6 @@
       color: var(--ice-muted);
     }
 
-    /* Aangepaste HTTP-methodebadges */
     .swagger-ui .opblock.opblock-get {
       background-color: var(--ice-card);
       border-color: var(--ice-border);
@@ -285,11 +278,11 @@
     .swagger-ui .opblock.opblock-patch {
       background-color: var(--ice-card);
       border-color: var(--ice-border);
-      border-left: 4px solid var(--sec-purple);
+      border-left: 4px solid var(--sec-teal);
     }
 
     .swagger-ui .opblock.opblock-patch .opblock-summary-method {
-      background-color: var(--sec-purple);
+      background-color: var(--sec-teal);
       color: #FFFFFF;
     }
 
@@ -305,22 +298,22 @@
     }
 
     .swagger-ui .btn.authorize {
-      color: var(--sec-navy);
-      border-color: var(--sec-navy);
+      color: var(--sec-teal);
+      border-color: var(--sec-teal);
     }
 
     .swagger-ui .btn.authorize svg {
-      fill: var(--sec-navy);
+      fill: var(--sec-teal);
     }
 
     .swagger-ui .btn.execute {
-      background-color: var(--sec-navy);
-      border-color: var(--sec-navy);
+      background-color: var(--sec-teal);
+      border-color: var(--sec-teal);
       color: #FFFFFF;
     }
 
     .swagger-ui .btn.execute:hover {
-      background-color: var(--sec-slate);
+      background-color: var(--sec-teal-hover);
     }
 
     .swagger-ui section.models {
@@ -339,14 +332,15 @@
   <header class="sec-header">
     <div class="sec-header-inner">
       <div class="sec-brand">
-        <span class="sec-dots" aria-hidden="true">
-          <span class="sec-dot"></span>
-          <span class="sec-dot"></span>
-          <span class="sec-dot"></span>
-        </span>
+        <svg class="sec-logo" viewBox="0 0 32 32" width="40" height="40" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#1C2541" />
+          <path d="M9 11.5C9 9.567 10.567 8 12.5 8H19.5C21.433 8 23 9.567 23 11.5V14.5" stroke="#2DD4BF" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M23 20.5C23 22.433 21.433 24 19.5 24H12.5C10.567 24 9 22.433 9 20.5V17.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+          <rect x="13.5" y="13.5" width="5" height="5" rx="1.5" fill="#2DD4BF" />
+        </svg>
         <div>
-          <h1 class="sec-title">Datacenter Badgemanagement API</h1>
-          <p class="sec-subtitle">Beveiligde REST API voor toegangsbadges, serverruimtes en incidentmeldingen</p>
+          <h1 class="sec-title">Sentrion API</h1>
+          <p class="sec-subtitle">Datacenter Access Control REST API voor toegangsbadges, serverruimtes en incidentmeldingen</p>
         </div>
       </div>
       <a class="sec-spec-badge" href="./openapi.yaml" target="_blank" rel="noopener">OpenAPI 3.0.3 YAML</a>
