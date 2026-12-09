@@ -16,7 +16,7 @@ export class IncidentStore {
 
   async report(badgeownerId: number, reason: string): Promise<Incident> {
     const created = await sendJson<Incident>('POST', '/incidents', { badgeownerId, reason });
-    // Nieuwste melding eerst plaatsen zodat de volgorde overeenkomt met ORDER BY created_at DESC
+    // Prepend new report so list order matches API ORDER BY created_at DESC
     this.incidents.update((list) => [created, ...list]);
     return created;
   }

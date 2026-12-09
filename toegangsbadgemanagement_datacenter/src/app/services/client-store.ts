@@ -14,7 +14,7 @@ export class ClientStore {
     this.clients.set(list);
   }
 
-  // POST /clients geeft geen company_name terug, dus vullen we die lokaal aan uit LocationStore.
+  // POST /clients omits company_name, so enrich it locally from LocationStore.
   async create(data: { email: string; password: string; companyId: number }): Promise<Client> {
     const created = await sendJson<Client>('POST', '/clients', data);
     const companyName = this.locationStore
@@ -35,7 +35,7 @@ export class ClientStore {
     return updated;
   }
 
-  // Soft delete op de API zet is_active op 0 zodat created_by-verwijzingen geldig blijven.
+  // Soft delete: API sets is_active to 0 so created_by references remain valid.
   async deactivate(id: number): Promise<void> {
     await api<void>(`/clients/${id}`, { method: 'DELETE' });
     this.clients.update((list) =>
