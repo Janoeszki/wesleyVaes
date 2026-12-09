@@ -4,7 +4,7 @@ Beantwoord elke vraag in antwoorden.md in de root van je repository, in 150 à 2
 AI mag je gebruiken om te zoeken en bij te leren, maar het antwoord moet van jou zijn: controleer wat de AI beweert en vermeld minstens één echte bron met link. Een chatgesprek telt niet als bron. Bij een mening is er geen fout antwoord, maar wel een zwak antwoord: een mening zonder argumenten levert weinig op.
 
 Vraag 1: waar komt REST vandaan? (research en mening)
-Wie bedacht de term REST, in welk document en in welk jaar? Kies drie van de architecturale beperkingen (constraints) van REST en leg bij elke beperking uit waar je ze terugziet in jouw reparatiecafé-API.
+Wie bedacht de term REST, in welk document en in welk jaar? Kies drie van de architecturale beperkingen (constraints) van REST en leg bij elke beperking uit waar je ze terugziet in jouw badgemanagement-API.
 
 Eigen mening: zou je voor dit project ook GraphQL overwegen? Waarom wel of niet?
 
