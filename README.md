@@ -558,3 +558,6 @@ welke AI-tools je gebruikte, je drie belangrijkste prompts en minstens twee plaa
 ```
 ## Handmatige code-wijziging (aanpassing of verbetering)
 minstens twee plaatsen waar je de code van de AI zelf hebt aangepast of verbeterd, met de reden waarom
+* Creatie van badge_number was een pure string, om badges te beveiligen én uniek te maken veranderde ik deze naar een unieke sleutel
+
+* 

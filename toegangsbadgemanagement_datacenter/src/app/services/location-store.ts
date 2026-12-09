@@ -1,7 +1,7 @@
 import { Service, computed, signal } from '@angular/core';
 import { Company } from '../models/company';
 import { Datacenter, Hall, ServerRoom } from '../models/location';
-import { api, buildQuery } from './api';
+import { api, buildQuery, sendJson } from './api';
 
 export interface HallGroup {
   hallName: string;
@@ -69,6 +69,56 @@ export class LocationStore {
     this.datacenters.set(datacenters);
     this.halls.set(halls);
     this.serverRooms.set(serverRooms);
+  }
+
+  // ---------- Superadmin beheer ----------
+
+  async createCompany(data: { name: string; vat_number: string | null }): Promise<Company> {
+    const created = await sendJson<Company>('POST', '/companies', data);
+    this.companies.update((list) => [...list, created]);
+    return created;
+  }
+
+  async removeCompany(id: number): Promise<void> {
+    await api<void>(`/companies/${id}`, { method: 'DELETE' });
+    this.companies.update((list) => list.filter((c) => c.id !== id));
+  }
+
+  async createDatacenter(data: { name: string; address: string }): Promise<Datacenter> {
+    const created = await sendJson<Datacenter>('POST', '/datacenters', data);
+    this.datacenters.update((list) => [...list, created]);
+    return created;
+  }
+
+  async removeDatacenter(id: number): Promise<void> {
+    await api<void>(`/datacenters/${id}`, { method: 'DELETE' });
+    this.datacenters.update((list) => list.filter((d) => d.id !== id));
+  }
+
+  async createHall(data: { datacenterId: number; name: string }): Promise<Hall> {
+    const created = await sendJson<Hall>('POST', '/halls', data);
+    this.halls.update((list) => [...list, created]);
+    return created;
+  }
+
+  async removeHall(id: number): Promise<void> {
+    await api<void>(`/halls/${id}`, { method: 'DELETE' });
+    this.halls.update((list) => list.filter((h) => h.id !== id));
+  }
+
+  async createServerRoom(data: {
+    hallId: number;
+    companyId: number;
+    name: string;
+  }): Promise<ServerRoom> {
+    const created = await sendJson<ServerRoom>('POST', '/server-rooms', data);
+    this.serverRooms.update((list) => [...list, created]);
+    return created;
+  }
+
+  async removeServerRoom(id: number): Promise<void> {
+    await api<void>(`/server-rooms/${id}`, { method: 'DELETE' });
+    this.serverRooms.update((list) => list.filter((r) => r.id !== id));
   }
 
   clear(): void {

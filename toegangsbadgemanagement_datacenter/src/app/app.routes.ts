@@ -4,7 +4,9 @@ import { roleGuard } from './guards/role-guard';
 import { BadgeownerDetail } from './pages/badgeowner-detail/badgeowner-detail';
 import { BadgeownerNew } from './pages/badgeowner-new/badgeowner-new';
 import { Badgeowners } from './pages/badgeowners/badgeowners';
+import { Clients } from './pages/clients/clients';
 import { Dashboard } from './pages/dashboard/dashboard';
+import { Locations } from './pages/locations/locations';
 import { Login } from './pages/login/login';
 
 export const routes: Routes = [
@@ -26,6 +28,16 @@ export const routes: Routes = [
     path: 'badgeowners/:id',
     component: BadgeownerDetail,
     canActivate: [roleGuard('noc_admin', 'security', 'client')],
+  },
+  {
+    path: 'clients',
+    component: Clients,
+    canActivate: [roleGuard('noc_admin')],
+  },
+  {
+    path: 'locations',
+    component: Locations,
+    canActivate: [roleGuard('noc_admin', 'security')],
   },
   { path: '**', redirectTo: 'dashboard' },
 ];
